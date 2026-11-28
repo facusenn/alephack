@@ -241,3 +241,16 @@ def test_env_file_loads_api_key_without_overriding_environment(monkeypatch, tmp_
     assert os.environ["ANTHROPIC_API_KEY"] == "desde-archivo"
     assert os.environ["DEMETER_PRUEBA"] == "del-entorno"  # el entorno gana sobre el archivo
     assert not api.load_env(tmp_path / "no-existe.env")  # sin .env la app arranca igual
+
+
+def test_chat_without_credentials_is_unavailable_not_500(monkeypatch):
+    t = _new()
+
+    class NoCredentials(FakeClient):
+        def _create(self, **kw):
+            raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token, '
+                            'or credentials to be set."')
+
+    monkeypatch.setattr(assistant, "_client", NoCredentials())
+    body = _problem(client.post(f"/trials/{t['id']}/chat", json={"mensaje": "hola"}), 503, "asistente-no-disponible")
+    assert body["retry"] is False

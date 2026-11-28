@@ -53,8 +53,10 @@ def install(app: FastAPI):
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, exc: StarletteHTTPException):
         code = {404: "no-encontrado", 405: "metodo-no-permitido"}.get(exc.status_code, "error-http")
+        title = ("La ruta o el método no existen" if exc.status_code in (404, 405)
+                 else "No se pudo leer el pedido")  # ej. 400 por un JSON mal codificado
         return JSONResponse(DemeterError(
-            exc.status_code, code, "La ruta o el método no existen", str(exc.detail),
+            exc.status_code, code, title, str(exc.detail),
             fix="Revisá la ruta y el método en la sección 'Contrato de la API' de docs/SPEC.md.").body(),
             status_code=exc.status_code, media_type=MEDIA)
 

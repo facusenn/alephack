@@ -262,3 +262,9 @@ def test_serves_frontend_and_only_the_sample_data():
     if (api.ROOT / "frontend").is_dir():
         r = client.get("/")
         assert r.status_code == 200 and "<html" in r.text.lower()
+
+
+def test_unreadable_body_says_so():
+    r = client.post("/design", content=b'{"lote_id": "lote_demo", "escenario": {"nombre": "H\xedbrido"}}',
+                    headers={"content-type": "application/json"})
+    assert r.status_code == 400 and r.json()["title"] == "No se pudo leer el pedido"

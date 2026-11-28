@@ -124,8 +124,12 @@ def _call(messages):
         raise AssistantUnavailable("credenciales", retry=False) from e
     except (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError) as e:
         raise AssistantUnavailable("conexion", retry=True) from e
-    except anthropic.AnthropicError as e:  # incluye "sin credenciales" al crear el cliente
+    except anthropic.AnthropicError as e:
         raise AssistantUnavailable("error", retry=False) from e
+    except TypeError as e:  # sin ANTHROPIC_API_KEY ni perfil, el SDK falla al armar los encabezados
+        if "authentication" not in str(e):
+            raise
+        raise AssistantUnavailable("credenciales", retry=False) from e
     if response.stop_reason == "refusal":
         raise AssistantUnavailable("rechazo", retry=False)
     if response.stop_reason == "max_tokens":
