@@ -787,17 +787,127 @@ Pasada 5 queda en 4/10 hasta correr `/design-consultation` (decisión del usuari
 ### Unresolved Decisions (design review)
 - Ninguna. Pendiente de ejecución (no de decisión): DESIGN.md vía /design-consultation.
 
+# /plan-devex-review (2026-11-28, branch plan-y-motor) — DX interno, modo TRIAGE
+
+### Developer Persona Card
+```
+Who:       agente Claude Code (sesiones nuevas en este repo); secundario: compañeros que clonan
+Context:   arranca sin memoria de esta sesión, en Windows con Git Bash
+Tolerance: cualquier paso no escrito lo resuelve por prueba y error, gastando minutos y tokens
+Expects:   comandos de setup y tests en CLAUDE.md/README; spec vigente en un lugar
+```
+
+### Developer Empathy Narrative
+Abre CLAUDE.md, que lo manda a un doc de 700+ líneas con decisiones repartidas (predicción: se pierde o implementa algo reemplazado). Corre `python -m pytest` y recibe `ModuleNotFoundError: No module named 'numpy'` (verificado). El `.venv` no está documentado; `requirements.txt` sin versiones ni FastAPI. Con `.venv/Scripts/python -m pytest backend/tests` pasan 7 tests (verificado). Confirmado por el usuario.
+
+### Competitive DX Benchmark
+| Herramienta | Inicio → resultado | Tiempo + evidencia | Elección DX |
+|---|---|---|---|
+| Proyecto con uv | clone → tests verdes | ~1 min, reportado (no medido) | un comando, lockfile |
+| Convención gstack (`## Testing` en CLAUDE.md) | sesión → tests verdes | <1 min, estimado | comando donde el agente lee |
+| Demeter antes | sesión → tests verdes | 3–10 min, estimado | nada documentado |
+| Demeter con esta revisión | sesión/clone → tests + demo | objetivo <2 min, a medir con D5 | comandos en CLAUDE.md y README, versiones fijas |
+
+Objetivo aprobado (0C): **Champion, < 2 min**, reloj: sesión nueva o clone limpio → tests verdes + `backend.demo`.
+
+### Magical Moment Specification (0D = A)
+`.venv/Scripts/python -m backend.demo` imprime en español: efecto real por tratamiento, estimado con IC 95%, y el rango de error de las 16 comparaciones de franja única. Figura en CLAUDE.md (`## Testing`) y README.
+
+### Developer Journey Map (TRIAGE: Install + Hello World)
+```
+STAGE        | DEVELOPER DOES                         | FRICTION                         | STATUS
+Install      | crea venv e instala                    | sin receta, sin versiones (D1)   | fixed
+Hello World  | corre tests + demo, lee spec vigente   | comandos sin escribir (D2), spec dispersa (D3) | fixed
+```
+
+### First-Time Developer Confusion Report
+T+0:00 doc de 700+ líneas → D3 · T+0:40 sin comando de tests → D2 · T+1:00 ModuleNotFoundError → D1 · T+1:30 versiones distintas → D1 · T+3:00 tests verdes sin resultado de producto → 0D · T+4:00 (futuro) 422/500 sin forma definida → D4.
+
+### Decisiones DX
+- **D1 = A:** `python -m venv .venv` y `.venv/Scripts/python -m pip install -r requirements.txt` (en Linux/Mac `.venv/bin/python`); requirements.txt con versiones `==` y cada dependencia nueva se agrega en el mismo cambio que la usa.
+- **D2 = A:** CLAUDE.md con `## Setup` y `## Testing` (tests: `.venv/Scripts/python -m pytest backend/tests`; demo: `.venv/Scripts/python -m backend.demo`; app cuando exista T6); README con "Cómo correrlo".
+- **D3 = A:** `docs/SPEC.md` con solo la especificación vigente (motor, API, pantallas, estados), cada regla citando su decisión; CLAUDE.md apunta a SPEC.md para programar y al doc largo para el porqué.
+- **D4 = A:** errores de la API en un formato único RFC 9457 (`type` estable `demeter/<codigo>`, `title`, `detail` en español, `fix`, `retry`); excepción inesperada → 500 con id de error, traza en `logs/errores.log` (en .gitignore), y al usuario "Algo falló (id XXXX). Reintentar"; tests por código de error.
+- **D5 = A:** antes de la demo, esta sesión clona el repo en una carpeta temporal y sigue solo el README, cronometrado; el tiempo medido se anota en el README.
+
+### NOT in scope (DX)
+- CI en GitHub Actions (D5 eligió clone limpio).
+- Licencia y guía de contribución (TRIAGE: no bloquea la demo).
+- API pública para terceros (roadmap).
+- Outside voice: omitido por modo TRIAGE.
+
+### What already exists (DX)
+- 7 tests en `backend/tests/test_engine.py`; `.gitignore` con `.venv`; `requirements.txt` (sin versiones).
+
+## Implementation Tasks (devex review)
+
+- [x] **X-T1 (P1, human: ~15min / CC: ~3min)** — repo — fijar versiones en requirements.txt y escribir `## Setup` + `## Testing` en CLAUDE.md y "Cómo correrlo" en README
+  - Surfaced by: D1, D2
+  - Files: requirements.txt, CLAUDE.md, README.md
+  - Verify: seguir el README en un clone limpio (D5)
+- [x] **X-T2 (P1, human: ~30min / CC: ~5min)** — engine — `backend/demo.py` que imprime la tabla de recuperación y la franja única
+  - Surfaced by: 0D
+  - Files: backend/demo.py
+  - Verify: `.venv/Scripts/python -m backend.demo`
+- [x] **X-T3 (P1, human: ~1h / CC: ~10min)** — docs — `docs/SPEC.md` con la spec vigente y link desde CLAUDE.md
+  - Surfaced by: D3
+  - Files: docs/SPEC.md, CLAUDE.md
+  - Verify: cada decisión vigente (D4 eng, D7, 1A–7B, D4 DX) aparece una vez
+- [ ] **X-T4 (P1, human: ~1h / CC: ~10min)** — api — errores RFC 9457 y manejador de 500 con id y log (junto con T6)
+  - Surfaced by: Pasada 3, D4
+  - Files: backend/app.py, backend/errors.py, backend/tests/test_api.py, .gitignore
+  - Verify: tests por código de error y por 500 con id
+- [ ] **X-T5 (P2, human: ~15min / CC: ~5min)** — repo — clone limpio cronometrado antes de la demo
+  - Surfaced by: Pasada 8, D5
+  - Files: README.md
+  - Verify: tiempo < 2 min anotado
+
+## DX Review Scorecard
+
+```
++====================================================================+
+|              DX PLAN REVIEW — SCORECARD                             |
++====================================================================+
+| Dimension            | Score  | Prior  | Trend  |
+|----------------------|--------|--------|--------|
+| Getting Started      | 8/10   | 2/10   | ↑      |
+| API/CLI/SDK          | 6/10   | 6/10   | =      |
+| Error Messages       | 8/10   | 3/10   | ↑      |
+| Documentation        | 7/10   | 3/10   | ↑      |
+| Upgrade Path         | 6/10   | 5/10   | ↑      |
+| Dev Environment      | 6/10   | 5/10   | ↑      |
+| Community            | 5/10   | 5/10   | =      |
+| DX Measurement       | 7/10   | 2/10   | ↑      |
++--------------------------------------------------------------------+
+| TTHW                 | <2 min objetivo | 3-10 min estimado | ↑    |
+| Competitive Rank     | Champion (objetivo, a medir con D5)          |
+| Magical Moment       | designed via backend.demo                    |
+| Product Type         | repo + API interna (DX interno)              |
+| Mode                 | TRIAGE                                       |
+| Overall DX           | 6/10   | 3/10   | ↑      |
++====================================================================+
+| Zero Friction covered · Learn by Doing covered · Fight Uncertainty covered |
+| Opinionated + Escape Hatches gap (sin CI) · Code in Context covered       |
+| Magical Moments covered · Agents Are Users covered                         |
++====================================================================+
+```
+
+Ninguna dimensión debajo de 5. Community (5/10) es deuda menor: sin licencia ni guía de contribución, fuera de TRIAGE.
+
+### Unresolved Decisions (devex review)
+- Ninguna.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
-| Outside Review | codex (bloqueado por permisos; luego MODEL_UNUSABLE) → Claude subagent nativo | Independent 2nd opinion | 2 | unavailable (native completed) | eng: 11 findings; design: 18 findings |
+| Outside Review | codex (bloqueado por permisos; luego MODEL_UNUSABLE) → Claude subagent nativo | Independent 2nd opinion | 2 | unavailable (native completed) | eng: 11 findings; design: 18 findings; DX: omitido (TRIAGE) |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | ISSUES OPEN | 13 issues, 0 critical gaps |
 | Design Review | `/plan-design-review` | UI/UX gaps | 1 | ISSUES OPEN | score: 1/10 → 4/10, 15 decisions |
-| DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
+| DX Review | `/plan-devex-review` | Developer experience gaps | 1 | ISSUES OPEN | score: 3/10 → 6/10, TTHW: 3-10 min → <2 min |
 
-- **OUTSIDE COVERAGE:** codex plan-review y design: unavailable (primero bloqueado por la política de permisos; con permiso, MODEL_UNUSABLE gpt-6.2-astra). Native Claude subagent completed en ambas fases; no cuenta como cobertura externa.
-- **VERDICT:** ninguna review CLEAR; eng review required. La revisión de diseño cambió flujos (sin pantalla Cosecha, stepper de 3 pasos, móvil en las 3 pantallas): el eng review del mismo día queda desactualizado en esos puntos.
+- **OUTSIDE COVERAGE:** codex: unavailable en plan-review y design (permisos, luego MODEL_UNUSABLE); DX: skipped por modo TRIAGE. Native Claude subagent completed en eng y design; no cuenta como cobertura externa.
+- **VERDICT:** ninguna review CLEAR; eng review required. Eng review desactualizado por cambios de flujo del design review (sin Cosecha, móvil) y por D4 DX (formato de errores).
 
 NO UNRESOLVED DECISIONS
