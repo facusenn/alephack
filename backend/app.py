@@ -8,15 +8,20 @@ import sys
 from pathlib import Path
 from typing import Annotated, Literal, Optional
 
-from fastapi import FastAPI, Request
+import io
+
+import pandas as pd
+from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import rasterio
+import shapely
 from pyproj import Geod
 from shapely.geometry import shape
 from shapely.ops import unary_union
 
+from backend import assistant, experts, store
 from backend import config as cfg
 from backend.analyze import report
 from backend.clean import clean
@@ -227,6 +232,8 @@ def design(req: DesignRequest):
     with rasterio.Env():  # un solo entorno GDAL para las ~1.400 máscaras del motor (~0,5 s menos)
         propuesta, franjas, _ = trial_design.run_design(kmz, folder, esc)
     v = validate(esc, propuesta)
+    lat, lon = _lote_center(folder, req.lote_id)
+    experts.attach_to_warnings(v["advertencias"] + v["info"], lat, lon)
     bloqueado = bool(v["errores"])
     return {"bloqueado": bloqueado, "validacion": v, "propuesta": propuesta,
             "franjas": empty if bloqueado else franjas}
@@ -271,6 +278,244 @@ def analyze(req: AnalyzeRequest):
                                     "La zona excluida no toca ninguna franja del ensayo: no se sacó ningún punto. "
                                     "Revisá que esté dibujada sobre el lote."})
     return out
+
+
+def _lote_geom(folder, lote_id):
+    contorno = _read_json(folder / f"{lote_id}.geojson")
+    return shape(contorno.get("geometry") or contorno["features"][0]["geometry"])
+
+
+def _lote_center(folder, lote_id):
+    c = _lote_geom(folder, lote_id).centroid
+    return c.y, c.x
+
+
+# ---------- expertos (T10) ----------
+
+@app.get("/experts")
+def experts_near(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180),
+                 especialidad: Optional[str] = None):
+    if especialidad and especialidad not in experts.SPECIALTIES:
+        raise DemeterError(422, "especialidad-desconocida", "Especialidad desconocida",
+                           f"'{especialidad}' no es una especialidad.",
+                           fix=f"Usá una de: {', '.join(experts.SPECIALTIES)}.")
+    return experts.search(lat, lon, especialidad)
+
+
+# ---------- ensayos guardados, labores, históricos y productores (T2 mínimo + T9) ----------
+
+class TrialCreate(BaseModel):
+    lote_id: str
+    productor_id: Optional[str] = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    ejemplo_id: Optional[str] = None
+
+
+class CamposPatch(BaseModel):
+    campos: dict[str, object]
+
+
+class Labor(BaseModel):
+    tipo: Literal["siembra", "fertilizacion", "aplicacion_foliar", "pulverizacion", "cosecha", "otra"]
+    fecha: Optional[str] = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    maquina: Optional[str] = None
+    ancho_m: Optional[float] = Field(default=None, ge=cfg.MIN_MACHINE_WIDTH_M, allow_inf_nan=False)
+    rumbo_grados: Optional[float] = Field(default=None, ge=0, lt=360, allow_inf_nan=False)
+    linea_ab: Optional[dict] = None
+    direccion_fija: bool = False
+    producto: Optional[str] = None
+    dosis: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    unidad: Optional[str] = None
+    uniforme: bool = True  # labor igual en todo el ensayo: no condiciona el ancho de franja
+    geometria: Optional[dict] = None
+
+
+class ChatRequest(BaseModel):
+    mensaje: str = Field(min_length=1, max_length=2000)
+
+
+class Producer(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    nombre: Optional[str] = None
+    maquinas: list[Maquina] = []
+    ancho_cabezal_m: Optional[float] = Field(default=None, ge=cfg.MIN_MACHINE_WIDTH_M, allow_inf_nan=False)
+    lotes: list[str] = []
+    practicas: dict = {}
+
+
+def _trial_or_404(trial_id):
+    try:
+        return store.get_trial(trial_id)
+    except store.NotFound:
+        raise DemeterError(404, "ensayo-no-encontrado", "No existe ese ensayo",
+                           f"No hay un ensayo con id '{trial_id}'.", fix="Creá uno con POST /trials.")
+
+
+def _with_chat(trial):
+    return {**trial, "chat": store.read_chat(trial["id"])}
+
+
+@app.post("/trials", status_code=201)
+def create_trial(req: TrialCreate):
+    if req.lote_id not in _lotes():
+        raise DemeterError(404, "lote-sin-capas", "Ese lote no tiene capas preparadas",
+                           f"El lote '{req.lote_id}' no existe.", fix="GET /lotes lista los disponibles.")
+    campos = {}
+    if req.productor_id:  # lo que el productor ya cargó en ensayos anteriores
+        try:
+            prod = store.get_producer(req.productor_id)
+        except store.NotFound:
+            raise DemeterError(404, "productor-no-encontrado", "No existe ese productor",
+                               f"No hay un productor con id '{req.productor_id}'.",
+                               fix="Crealo con PUT /producers/{id}.")
+        if prod.get("maquinas"):
+            campos["maquinas_tratamiento"] = {"value": prod["maquinas"], "source": "user"}
+        if prod.get("ancho_cabezal_m"):
+            campos["ancho_cabezal_m"] = {"value": prod["ancho_cabezal_m"], "source": "user"}
+    if req.ejemplo_id:
+        path = EXAMPLES / req.ejemplo_id / "escenario.json"
+        if req.ejemplo_id not in {d.name for d in EXAMPLES.iterdir()} or not path.exists():
+            raise DemeterError(404, "ejemplo-no-encontrado", "No existe ese ensayo de ejemplo",
+                               f"No hay un ejemplo '{req.ejemplo_id}'.", fix="GET /ensayos-ejemplo lista los ids.")
+        campos.update({k: {"value": v, "source": "file"} for k, v in _read_json(path).items()})
+    return _with_chat(store.create_trial(req.lote_id, req.productor_id, campos))
+
+
+@app.get("/trials/{trial_id}")
+def get_trial(trial_id: str):
+    return _with_chat(_trial_or_404(trial_id))
+
+
+@app.patch("/trials/{trial_id}/campos")
+def patch_fields(trial_id: str, req: CamposPatch):
+    _trial_or_404(trial_id)
+    return _with_chat(store.update_fields(trial_id, req.campos, source="user"))
+
+
+@app.post("/trials/{trial_id}/campos/{campo}/confirmar")
+def confirm_field(trial_id: str, campo: str):
+    _trial_or_404(trial_id)
+    try:
+        return _with_chat(store.confirm_field(trial_id, campo))
+    except store.NotFound:
+        raise DemeterError(404, "campo-no-encontrado", "Ese campo no está cargado",
+                           f"El ensayo no tiene el campo '{campo}'.", fix="Cargalo con PATCH /trials/{id}/campos.")
+
+
+def _rumbo_ab(linea):
+    """Rumbo (grados desde el norte, sentido horario) de una línea AB GeoJSON."""
+    coords = (linea or {}).get("coordinates") or []
+    if (linea or {}).get("type") != "LineString" or len(coords) < 2:
+        raise DemeterError(422, "linea-ab-invalida", "La línea AB no es válida",
+                           "La línea AB tiene que ser un LineString con al menos dos puntos.",
+                           fix="Dibujá la línea AB con dos puntos sobre el lote.")
+    (lon1, lat1), (lon2, lat2) = coords[0][:2], coords[-1][:2]
+    return Geod(ellps="WGS84").inv(lon1, lat1, lon2, lat2)[0] % 360
+
+
+@app.post("/trials/{trial_id}/labores", status_code=201)
+def add_labor(trial_id: str, req: Labor):
+    _trial_or_404(trial_id)
+    labor = req.model_dump(exclude_none=True)
+    if req.linea_ab is not None and req.rumbo_grados is None:
+        labor["rumbo_grados"] = round(_rumbo_ab(req.linea_ab), 1)
+    if "rumbo_grados" in labor:  # el motor mide desde el este, en [0, 180)
+        labor["direccion_grados"] = round((90 - labor["rumbo_grados"]) % 180, 1)
+    if req.direccion_fija and "direccion_grados" not in labor:
+        raise DemeterError(422, "falta-direccion", "Falta la dirección fija",
+                           "Marcaste la dirección como fija pero no cargaste el rumbo ni la línea AB.",
+                           fix="Mandá 'rumbo_grados' o 'linea_ab'.")
+    return store.add_labor(trial_id, labor)
+
+
+HIST_COLUMNS = ("lat", "lon", "rinde")
+
+
+@app.post("/trials/{trial_id}/historicos")
+async def upload_historicos(trial_id: str, request: Request):
+    """Mapa de rinde histórico en CSV (lat, lon, rinde; opcional campania). Cuerpo = el CSV."""
+    trial = _trial_or_404(trial_id)
+    text = (await request.body()).decode("utf-8-sig", errors="replace")
+    try:
+        df = pd.read_csv(io.StringIO(text), sep=None, engine="python")  # coma o punto y coma
+    except Exception:
+        raise DemeterError(422, "csv-ilegible", "No se pudo leer el CSV",
+                           "El archivo no parece un CSV.", fix="Exportá el mapa de rinde como CSV con encabezados.")
+    df.columns = [str(c).strip().lower() for c in df.columns]
+    missing = [c for c in HIST_COLUMNS if c not in df.columns]
+    if missing:
+        raise DemeterError(422, "csv-faltan-columnas", "Faltan columnas en el CSV",
+                           f"Faltan las columnas: {', '.join(missing)}. Están: {', '.join(df.columns)}.",
+                           fix="El CSV tiene que tener columnas lat, lon y rinde.")
+    for c in HIST_COLUMNS:
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+    n_total = len(df)
+    df = df.dropna(subset=list(HIST_COLUMNS))
+    if df.empty:
+        raise DemeterError(422, "csv-sin-datos", "El CSV no tiene datos numéricos",
+                           "Ninguna fila tiene lat, lon y rinde numéricos.", fix="Revisá el separador decimal.")
+    advertencias = []
+    # Argentina: lat entre -55 y -21, lon entre -74 y -53; si está al revés, se invirtieron
+    if df["lat"].between(-74, -53).mean() > 0.9 and df["lon"].between(-55, -21).mean() > 0.9:
+        df[["lat", "lon"]] = df[["lon", "lat"]].to_numpy()
+        advertencias.append({"codigo": "lat-lon-invertidas", "mensaje":
+                             "Las columnas lat y lon parecían invertidas; se dieron vuelta."})
+    folder, _ = _lotes()[trial["lote_id"]]
+    lote = _lote_geom(folder, trial["lote_id"])
+    inside = shapely.contains_xy(lote, df["lon"].to_numpy(), df["lat"].to_numpy())
+    if inside.mean() < 0.5:
+        advertencias.append({"codigo": "historico-fuera-del-lote", "mensaje":
+                             f"Solo {inside.mean():.0%} de los puntos cae dentro del lote. ¿Es el mapa de este lote?"})
+    d = df[inside] if inside.any() else df
+    campanias = sorted(map(str, d["campania"].dropna().unique())) if "campania" in d.columns else []
+    resumen = {"puntos": int(len(d)), "filas_descartadas": int(n_total - len(d)),
+               "rinde_medio_kg_ha": round(float(d["rinde"].mean())),
+               "cv_pct": round(float(d["rinde"].std() / d["rinde"].mean() * 100), 1) if len(d) > 1 else None,
+               "campanias": campanias, "fuente": "mapa_de_rinde", "advertencias": advertencias}
+    store.set_historicos(trial_id, text, resumen)
+    return resumen
+
+
+@app.post("/trials/{trial_id}/design")
+def design_trial(trial_id: str):
+    """Diseña con lo cargado en el ensayo (formulario + asistente + labores)."""
+    trial = _trial_or_404(trial_id)
+    try:
+        esc = Escenario.model_validate(store.escenario_from_trial(trial))
+    except ValidationError as e:
+        campos = sorted({str(err["loc"][0]) for err in e.errors()})
+        raise DemeterError(422, "ensayo-incompleto", "Faltan datos del ensayo",
+                           f"Faltan o están mal estos campos: {', '.join(campos)}.",
+                           fix="Completalos en el formulario o con el asistente.")
+    return design(DesignRequest(lote_id=trial["lote_id"], escenario=esc))
+
+
+@app.post("/trials/{trial_id}/chat")
+def chat(trial_id: str, req: ChatRequest):
+    _trial_or_404(trial_id)
+    try:
+        return assistant.chat(trial_id, req.mensaje)
+    except assistant.AssistantUnavailable as e:
+        raise DemeterError(503, "asistente-no-disponible", "El asistente no está disponible",
+                           "El asistente no está disponible; seguí con el formulario.",
+                           fix="Completá los datos en el formulario.", retry=e.retry)
+
+
+@app.get("/producers/{producer_id}")
+def get_producer(producer_id: str):
+    try:
+        return store.get_producer(producer_id)
+    except store.NotFound:
+        raise DemeterError(404, "productor-no-encontrado", "No existe ese productor",
+                           f"No hay un productor con id '{producer_id}'.", fix="Crealo con PUT /producers/{id}.")
+
+
+@app.put("/producers/{producer_id}")
+def put_producer(producer_id: str, req: Producer):
+    try:
+        return store.save_producer(producer_id, req.model_dump(mode="json"))
+    except store.NotFound:
+        raise DemeterError(422, "id-invalido", "Id de productor inválido",
+                           "El id tiene que ser de 32 caracteres hexadecimales.", fix="Generá uno con uuid4().hex.")
 
 
 if (ROOT / "frontend").is_dir():  # el frontend (Nico) se sirve desde la misma app
