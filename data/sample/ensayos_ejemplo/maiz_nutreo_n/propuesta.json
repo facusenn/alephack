@@ -1,0 +1,225 @@
+{
+  "ensayo": "Urea vs Nutreo N en maíz",
+  "objetivo": "fertilizacion_n",
+  "semilla_aleatorizacion": 20261128,
+  "ancho_franja_m": 36,
+  "pasadas_cosecha_por_franja": 4,
+  "como_aplica_cada_maquina": {
+    "fertilizadora": "2 pasada(s) completas",
+    "pulverizadora": "cortando secciones: 9 secciones de 4 m"
+  },
+  "aporte_N_kg_ha": {
+    "Urea 135": 62.1,
+    "Urea 35 + Nutreo N": 16.4,
+    "Urea 35": 16.1
+  },
+  "bajos_ha": 3.8,
+  "orientacion_grados": 77.6,
+  "score_global": 95,
+  "alternativas": [
+    {
+      "orientacion_grados": 77.6,
+      "bloques_posibles": 34,
+      "bloques_elegidos": 4,
+      "score_global": 95,
+      "largo_neto_medio_m": 815
+    },
+    {
+      "orientacion_grados": 167.6,
+      "bloques_posibles": 63,
+      "bloques_elegidos": 4,
+      "score_global": 95,
+      "largo_neto_medio_m": 481
+    }
+  ],
+  "zonas": [
+    {
+      "zona": "alta / manejo 0",
+      "ha": 4.9,
+      "score_prioridad": 76.0,
+      "z_medio": 0.32,
+      "inestabilidad": 0.23,
+      "z_secos": 0.37
+    },
+    {
+      "zona": "media / manejo 0",
+      "ha": 23.9,
+      "score_prioridad": 72.0,
+      "z_medio": 0.06,
+      "inestabilidad": 0.34,
+      "z_secos": -0.1
+    },
+    {
+      "zona": "alta / manejo 1",
+      "ha": 39.2,
+      "score_prioridad": 72.0,
+      "z_medio": 0.37,
+      "inestabilidad": 0.27,
+      "z_secos": 0.46
+    },
+    {
+      "zona": "media / manejo 1",
+      "ha": 7.9,
+      "score_prioridad": 70.0,
+      "z_medio": 0.09,
+      "inestabilidad": 0.4,
+      "z_secos": 0.13
+    },
+    {
+      "zona": "baja / manejo 0",
+      "ha": 1.5,
+      "score_prioridad": 21.0,
+      "z_medio": -1.18,
+      "inestabilidad": 1.16,
+      "z_secos": -1.3
+    },
+    {
+      "zona": "exclusiones",
+      "ha": 4.0,
+      "score_prioridad": 0
+    }
+  ],
+  "bloques": [
+    {
+      "bloque": 1,
+      "tratamientos_en_orden": [
+        "Urea 35 + Nutreo N",
+        "Urea 35",
+        "Urea 135"
+      ],
+      "largo_neto_m": 615,
+      "score": 95,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.02,
+      "sesgo_anios_secos_z": 0.01,
+      "desbalance_manejo": 0.02,
+      "fraccion_en_bajo": 0.014
+    },
+    {
+      "bloque": 2,
+      "tratamientos_en_orden": [
+        "Urea 135",
+        "Urea 35 + Nutreo N",
+        "Urea 35"
+      ],
+      "largo_neto_m": 620,
+      "score": 95,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.02,
+      "sesgo_anios_secos_z": 0.04,
+      "desbalance_manejo": 0.03,
+      "fraccion_en_bajo": 0.0
+    },
+    {
+      "bloque": 3,
+      "tratamientos_en_orden": [
+        "Urea 35 + Nutreo N",
+        "Urea 35",
+        "Urea 135"
+      ],
+      "largo_neto_m": 1014,
+      "score": 96,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.02,
+      "sesgo_anios_secos_z": 0.04,
+      "desbalance_manejo": 0.0,
+      "fraccion_en_bajo": 0.0
+    },
+    {
+      "bloque": 4,
+      "tratamientos_en_orden": [
+        "Urea 35",
+        "Urea 135",
+        "Urea 35 + Nutreo N"
+      ],
+      "largo_neto_m": 1011,
+      "score": 96,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.01,
+      "sesgo_anios_secos_z": 0.03,
+      "desbalance_manejo": 0.02,
+      "fraccion_en_bajo": 0.0
+    }
+  ],
+  "area_ensayo_ha": 36.5,
+  "fuentes_de_datos": {
+    "productividad": "solo NDVI satelital",
+    "suelo": "sin análisis cargado"
+  },
+  "balance_posiciones": {
+    "Urea 135": [
+      1,
+      1,
+      2
+    ],
+    "Urea 35 + Nutreo N": [
+      2,
+      1,
+      1
+    ],
+    "Urea 35": [
+      1,
+      2,
+      1
+    ]
+  },
+  "limitaciones": [
+    {
+      "nivel": "advierte",
+      "mensaje": "La franja mide 36.0 m por el ancho de la máquina de aplicación; se cosechan 4 pasadas centrales de 8.4 m y se descartan 1.2 m por lado."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Las franjas de los bloques [3, 4] cruzan las dos zonas de manejo en la misma proporción: no sesga la comparación, pero el análisis va a separar la respuesta por zona."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Se dejaron afuera 4.0 ha de manchas con comportamiento distinto al lote."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "No hay mapas de rinde cargados: la productividad histórica sale solo del NDVI satelital, que satura en años buenos."
+    },
+    {
+      "nivel": "advierte",
+      "mensaje": "Sin análisis de suelo georreferenciado. Podés cargarlo con la plantilla de Excel."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "N aportado por tratamiento (kg N/ha): Urea 135: 62.1, Urea 35 + Nutreo N: 16.4, Urea 35: 16.1"
+    },
+    {
+      "nivel": "info",
+      "mensaje": "No se informó la densidad de Nutreo N: se asumió 1 kg/L para calcular su N."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "'Urea 35 + Nutreo N' contra 'Urea 35' aísla el efecto de Nutreo N; 'Urea 35 + Nutreo N' contra 'Urea 135' responde si Nutreo N puede reemplazar urea."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Nutreo N aporta 0.30 kg N/ha y se quitan 46 kg N/ha de urea. El ensayo no compara fuentes de N a igual dosis: evalúa si el producto hace que el cultivo aproveche mejor el N del suelo. Tiene sentido si el lote tiene N disponible; en un lote pobre en N el riesgo de perder rinde es alto."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Los 1.2 m que no se cosechan a cada lado de la franja funcionan como borde: evitan que el N de una franja beneficie a la vecina."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Algunos bloques tocan bajos: si se anegan, el N se pierde por desnitrificación y puede confundir el resultado."
+    }
+  ],
+  "preguntas_para_el_productor": [
+    "Detectamos 4.0 ha de manchas que no siguen la curva del lote (cuadrado al suroeste y manchas en el centro-este). ¿Son bajos, lagunas, un monte o el casco?",
+    "En 2025/26 la mitad norte llegó a su pico unas dos semanas después que la sur. ¿Sembraste en fechas distintas o con cultivos distintos?",
+    "Las franjas quedaron orientadas a 78° respecto del este. ¿Es la dirección en la que sembrás habitualmente? ¿Hay alguna dirección que evites (vientos, pendiente, drenaje)?",
+    "¿Qué cultivo hubo en cada campaña desde 2019? En 2024/25 el lote rindió menos NDVI pese a ser un año húmedo.",
+    "¿Tenés nitratos de presiembra (0-60 cm)? Con N disponible alto es más probable que la urea reducida no pierda rinde, y eso cambia cómo leer el resultado.",
+    "¿Cuál fue el cultivo antecesor? Después de soja hay más N disponible que después de maíz o trigo.",
+    "¿En qué estado aplicás la urea y con qué fertilizadora? ¿Al voleo o incorporada?",
+    "El producto foliar se aplica en V6. ¿Tenés pulverizadora propia o contratada? Va a hacer falta registrar fecha, hora, viento y temperatura de la aplicación.",
+    "¿Qué precio de urea y de Nutreo N usamos para el resultado económico?",
+    "¿Querés sumar un cuarto tratamiento con la dosis habitual de urea más Nutreo N? Respondería si el producto suma rinde además de la urea, aunque baja las repeticiones que entran.",
+    "El relieve marca 3.8 ha de bajos sin salida (uno junto a la mancha del centro-este). ¿Se anegan después de lluvias fuertes?"
+  ]
+}

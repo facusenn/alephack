@@ -1,0 +1,23 @@
+{
+  "nombre": "Urea vs Nutreo N en maíz",
+  "objetivo": "fertilizacion_n",
+  "cultivo": "maíz",
+  "tratamientos": ["Urea 135", "Urea 35 + Nutreo N", "Urea 35"],
+  "testigo": "Urea 135",
+  "detalle_tratamientos": {
+    "Urea 135": [{"producto": "Urea", "dosis": 135, "unidad": "kg/ha", "N_pct": 46, "momento": "V4", "maquina": "fertilizadora"}],
+    "Urea 35 + Nutreo N": [
+      {"producto": "Urea", "dosis": 35, "unidad": "kg/ha", "N_pct": 46, "momento": "V4", "maquina": "fertilizadora"},
+      {"producto": "Nutreo N", "dosis": 6, "unidad": "L/ha", "N_pct": 5, "densidad_kg_l": null, "momento": "V6", "maquina": "pulverizadora"}
+    ],
+    "Urea 35": [{"producto": "Urea", "dosis": 35, "unidad": "kg/ha", "N_pct": 46, "momento": "V4", "maquina": "fertilizadora"}]
+  },
+  "maquinas_tratamiento": [
+    {"nombre": "fertilizadora", "ancho_m": 18, "voleo": true},
+    {"nombre": "pulverizadora", "ancho_m": 28, "seccion_m": 4, "voleo": false}
+  ],
+  "ancho_cabezal_m": 8.4,
+  "repeticiones": 4,
+  "semilla": 20261128,
+  "orientacion_grados": null
+}
