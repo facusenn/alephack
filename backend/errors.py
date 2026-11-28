@@ -11,6 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 LOG_DIR = Path(__file__).parents[1] / "logs"
 MEDIA = "application/problem+json"
@@ -22,6 +23,9 @@ class DemeterError(Exception):
         self.status, self.code, self.title = status, code, title
         self.detail, self.fix, self.retry = detail, fix, retry
 
+    def response(self):
+        return JSONResponse(self.body(), status_code=self.status, media_type=MEDIA)
+
     def body(self):
         return {"type": f"demeter/{self.code}", "title": self.title, "status": self.status,
                 "detail": self.detail, "fix": self.fix, "retry": self.retry}
@@ -30,8 +34,11 @@ class DemeterError(Exception):
 def _logger():
     log = logging.getLogger("demeter.errores")
     if not log.handlers:
-        LOG_DIR.mkdir(exist_ok=True)
-        h = logging.FileHandler(LOG_DIR / "errores.log", encoding="utf-8")
+        try:
+            LOG_DIR.mkdir(exist_ok=True)
+            h = logging.FileHandler(LOG_DIR / "errores.log", encoding="utf-8")
+        except OSError:  # carpeta de solo lectura: el manejador de errores nunca debe fallar
+            h = logging.StreamHandler()
         h.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
         log.addHandler(h)
         log.setLevel(logging.ERROR)
@@ -42,6 +49,14 @@ def install(app: FastAPI):
     @app.exception_handler(DemeterError)
     async def demeter_error(_: Request, exc: DemeterError):
         return JSONResponse(exc.body(), status_code=exc.status, media_type=MEDIA)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(_: Request, exc: StarletteHTTPException):
+        code = {404: "no-encontrado", 405: "metodo-no-permitido"}.get(exc.status_code, "error-http")
+        return JSONResponse(DemeterError(
+            exc.status_code, code, "La ruta o el método no existen", str(exc.detail),
+            fix="Revisá la ruta y el método en la sección 'Contrato de la API' de docs/SPEC.md.").body(),
+            status_code=exc.status_code, media_type=MEDIA)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, exc: RequestValidationError):
@@ -60,4 +75,6 @@ def install(app: FastAPI):
         return JSONResponse({"type": "demeter/error-interno", "title": "Algo falló", "status": 500,
                              "detail": f"Algo falló (id {error_id}). Reintentá en unos segundos.",
                              "fix": f"Si se repite, buscá el id {error_id} en logs/errores.log.",
-                             "retry": True, "id": error_id}, status_code=500, media_type=MEDIA)
+                             "retry": True, "id": error_id}, status_code=500, media_type=MEDIA,
+                            # corre fuera de CORSMiddleware: sin esto el navegador no ve el id
+                            headers={"Access-Control-Allow-Origin": "*"})

@@ -1,2 +1,2 @@
-{"nombre": "Densidad maíz", "objetivo": "por_ambiente", "tratamientos": ["60k", "75k", "90k"],
+{"nombre": "Densidad maíz", "objetivo": "por_ambiente", "tratamientos": ["60k", "75k", "90k"], "testigo": "75k",
  "repeticiones": 4, "ancho_aplicacion_m": 8.4, "ancho_cabezal_m": 8.4, "semilla": 20261128, "orientacion_grados": null}

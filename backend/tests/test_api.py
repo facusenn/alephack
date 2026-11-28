@@ -7,6 +7,7 @@ from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
 import backend.app as api
+from backend.analyze import STATES
 
 EX = Path(__file__).parents[2] / "data/sample/ensayos_ejemplo"
 client = TestClient(api.app)
@@ -80,7 +81,7 @@ def test_analyze_on_designed_trial(designed):
                                       "precios": {"grano_usd_t": 180, "costo_extra_usd_ha": {"Híbrido A": 25}}})
     assert r.status_code == 200
     out = r.json()
-    assert out["titular"]["estado"] in api.report.__globals__["STATES"]
+    assert out["titular"]["estado"] in STATES
     assert {c["tratamiento"] for c in out["contrastes"]} == {"Híbrido A", "Híbrido B"}
     lim = out["limpieza"]
     assert sum(lim["motivos"].values()) == lim["total"] - lim["limpios"]
@@ -115,7 +116,15 @@ def test_analyze_rejects_mismatched_strips():
                                            "franjas": ex["franjas"]}), 422, "franjas-no-coinciden")
 
 
-def test_unexpected_error_returns_id_and_logs(monkeypatch):
+def test_unexpected_error_returns_id_and_logs(monkeypatch, tmp_path):
+    import logging
+
+    import backend.errors as errors
+    log = logging.getLogger("demeter.errores")
+    saved = log.handlers[:]
+    log.handlers.clear()
+    monkeypatch.setattr(errors, "LOG_DIR", tmp_path)  # no escribir en el logs/ real del repo
+
     def boom(*a, **k):
         raise RuntimeError("falla de prueba")
     monkeypatch.setattr(api, "simulate", boom)
@@ -124,5 +133,121 @@ def test_unexpected_error_returns_id_and_logs(monkeypatch):
         "/analyze", json={"escenario": ex["escenario"], "franjas": ex["franjas"]})
     body = _problem(r, 500, "error-interno")
     assert body["retry"] is True
-    log = (Path(api.__file__).parents[1] / "logs/errores.log").read_text(encoding="utf-8")
-    assert f"id={body['id']}" in log and "falla de prueba" in log
+    assert r.headers["access-control-allow-origin"] == "*"
+    for h in log.handlers:
+        h.close()
+    text = (tmp_path / "errores.log").read_text(encoding="utf-8")
+    log.handlers[:] = saved
+    assert f"id={body['id']}" in text and "falla de prueba" in text
+
+
+# ---- códigos de error y validaciones (revisión /review D2/D4): cada código tiene su test ----
+
+def _analyze_body(case="soja_fungicida", **over):
+    ex = _example(case)
+    return {"escenario": ex["escenario"], "franjas": ex["franjas"], **over}
+
+
+def test_points_fall_inside_their_strips(designed):
+    from shapely.geometry import Point
+    esc, d = designed
+    out = client.post("/analyze", json={"escenario": esc, "franjas": d["franjas"]}).json()
+    strips = unary_union([shape(f["geometry"]) for f in d["franjas"]["features"]]).buffer(1e-5)
+    assert all(strips.contains(Point(p["geometry"]["coordinates"])) for p in out["puntos"]["features"])
+
+
+def test_design_missing_machines():
+    esc = {**_example("maiz_hibridos")["escenario"]}
+    esc.pop("ancho_aplicacion_m")
+    _problem(client.post("/design", json={"lote_id": "lote_demo", "escenario": esc}), 422, "faltan-maquinas")
+
+
+def test_design_rejects_tiny_machine_width():
+    esc = {**_example("maiz_hibridos")["escenario"], "ancho_cabezal_m": 0.01}
+    _problem(client.post("/design", json={"lote_id": "lote_demo", "escenario": esc}), 422, "pedido-invalido")
+
+
+def test_design_blocks_repeated_treatments():
+    esc = {**_example("maiz_hibridos")["escenario"]}
+    esc["tratamientos"] = esc["tratamientos"] + ["híbrido a "]
+    body = client.post("/design", json={"lote_id": "lote_demo", "escenario": esc}).json()
+    assert body["bloqueado"] and "tratamientos-repetidos" in {e["codigo"] for e in body["validacion"]["errores"]}
+
+
+def test_design_nitrogen_detail_must_cover_every_treatment():
+    esc = {**_example("maiz_nutreo_n")["escenario"]}
+    esc["detalle_tratamientos"] = {k: v for k, v in esc["detalle_tratamientos"].items() if k != esc["testigo"]}
+    _problem(client.post("/design", json={"lote_id": "lote_demo", "escenario": esc}), 422, "detalle-incompleto")
+
+
+@pytest.mark.parametrize("case", ["fertilizacion_p", "maiz_densidad"])
+def test_every_example_can_be_designed(case):
+    esc = _example(case)["escenario"]
+    body = client.post("/design", json={"lote_id": "lote_demo", "escenario": esc}).json()
+    assert body["bloqueado"] is False, body["validacion"]["errores"]
+
+
+def test_analyze_empty_strips():
+    _problem(client.post("/analyze", json=_analyze_body(franjas={"type": "FeatureCollection", "features": []})),
+             422, "franjas-vacias")
+
+
+def test_analyze_without_control():
+    body = _analyze_body()
+    body["escenario"] = {**body["escenario"], "tratamientos": ["Fungicida", "Otro"]}
+    for f in body["franjas"]["features"]:
+        f["properties"]["tratamiento"] = "Fungicida" if f["properties"]["tratamiento"] == "Fungicida" else "Otro"
+    _problem(client.post("/analyze", json=body), 422, "falta-testigo")
+
+
+def test_analyze_rejects_unknown_cost_keys():
+    _problem(client.post("/analyze", json=_analyze_body(precios={"costo_extra_usd_ha": {"fungicida ": 30}})),
+             422, "costo-tratamiento-desconocido")
+
+
+def test_analyze_rejects_malformed_strips():
+    body = _analyze_body()
+    del body["franjas"]["features"][0]["properties"]["bloque"]
+    _problem(client.post("/analyze", json=body), 422, "franjas-invalidas")
+
+
+def test_analyze_caps_strip_count(monkeypatch):
+    monkeypatch.setattr(api.cfg, "MAX_STRIPS", 3)
+    _problem(client.post("/analyze", json=_analyze_body()), 422, "demasiadas-franjas")
+
+
+def test_analyze_caps_total_strip_length(monkeypatch):
+    monkeypatch.setattr(api.cfg, "MAX_TOTAL_STRIP_M", 100)
+    _problem(client.post("/analyze", json=_analyze_body()), 422, "franjas-demasiado-largas")
+
+
+def test_analyze_rejects_non_polygon_zone():
+    zone = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {},
+                                                      "geometry": {"type": "Point", "coordinates": [0, 0]}}]}
+    _problem(client.post("/analyze", json=_analyze_body(zonas_excluidas=zone)), 422, "zonas-invalidas")
+
+
+def test_analyze_warns_when_zone_misses_the_trial():
+    far = {"type": "Polygon", "coordinates": [[[0, 0], [0, 1e-3], [1e-3, 1e-3], [1e-3, 0], [0, 0]]]}
+    out = client.post("/analyze", json=_analyze_body(zonas_excluidas={
+        "type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": far}]})).json()
+    assert out["limpieza"]["motivos"]["zona_excluida"] == 0
+    assert any(w["codigo"] == "zona-excluida-fuera-del-ensayo" for w in out["advertencias"])
+
+
+def test_excluding_one_strip_removes_all_its_points():
+    body = _analyze_body()
+    strip = body["franjas"]["features"][0]
+    out = client.post("/analyze", json={**body, "zonas_excluidas": {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {}, "geometry": strip["geometry"]}]}}).json()
+    first = out["franjas"]["features"][0]["properties"]
+    assert first["puntos_limpios"] == 0 and first["problema"] == "franja-vacia"
+
+
+def test_body_too_large(monkeypatch):
+    monkeypatch.setattr(api.cfg, "MAX_BODY_BYTES", 100)
+    _problem(client.post("/analyze", json=_analyze_body()), 413, "pedido-muy-grande")
+
+
+def test_unknown_route_is_problem_json():
+    _problem(client.post("/analyz", json={}), 404, "no-encontrado")

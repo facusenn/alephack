@@ -13,6 +13,8 @@ from pyproj.database import query_utm_crs_info
 from shapely import affinity
 from shapely.geometry import shape
 
+from backend.config import ZONE_BUFFER_M
+
 
 def strip_layout(treatments, reps, strip_width_m, length_m, seed):
     """Layout sintético de franjas vecinas (tests y demo sin lote real)."""
@@ -77,7 +79,7 @@ def zone_to_local(design, geometry_ll):
     to_utm = Transformer.from_crs(4326, fr["crs"], always_xy=True)
     g = shapely.transform(shape(geometry_ll),
                           lambda c: np.column_stack(to_utm.transform(c[:, 0], c[:, 1])))
-    return affinity.rotate(g, fr["rot"], origin=(0, 0))
+    return affinity.rotate(g.buffer(ZONE_BUFFER_M), fr["rot"], origin=(0, 0))
 
 
 def absolute_xy(design, points):

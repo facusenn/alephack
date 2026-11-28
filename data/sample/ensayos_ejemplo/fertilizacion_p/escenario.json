@@ -1,3 +1,3 @@
-{"nombre": "MAP vs nuevo fosforado", "objetivo": "fertilizacion_p", "tratamientos": ["MAP", "Nuevo P"],
+{"nombre": "MAP vs nuevo fosforado", "objetivo": "fertilizacion_p", "tratamientos": ["MAP", "Nuevo P"], "testigo": "MAP",
  "repeticiones": 4, "ancho_aplicacion_m": 8.4, "ancho_cabezal_m": 8.4, "semilla": 20261128, "orientacion_grados": null,
  "metodo_aplicacion": "linea", "aporte_P2O5_kg_ha": {"MAP": 52, "Nuevo P": 45}, "otros_nutrientes": {"MAP": null, "Nuevo P": "S, Zn"}}

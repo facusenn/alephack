@@ -142,3 +142,47 @@ def test_relative_position_names():
     assert relative_position(Point(80, 80), b) == "noreste"
     assert relative_position(Point(45, 45), b) == "centro"
     assert relative_position(Point(80, 45), b) == "centro-este"
+
+
+# ---- semáforo, economía y texto OFN (revisión /review D4) ----
+from backend.analyze import economics, evidence, traffic_light  # noqa: E402
+
+
+@pytest.mark.parametrize("c,mode,warn,f_sig,expected", [
+    ({"p_beats_control": .95, "margin_usd_ha": 10}, "B", False, True, "conviene"),
+    ({"p_beats_control": .95, "margin_usd_ha": 10}, "B", True, True, "poca_seguridad"),
+    ({"p_beats_control": .80, "margin_usd_ha": 10}, "B", False, True, "poca_seguridad"),
+    ({"p_beats_control": .95, "margin_usd_ha": -1}, "B", False, True, "no_paga"),
+    ({"p_beats_control": .50, "margin_usd_ha": 10}, "B", False, True, "sin_evidencia"),
+    ({"p_beats_control": .95, "p_beats_break_even": .95}, "A", False, False, "sin_diferencia"),
+    ({"p_beats_control": .95, "p_beats_break_even": .95}, "A", False, True, "conviene"),
+    ({"p_beats_control": .95, "p_beats_break_even": .80}, "A", False, True, "poca_seguridad"),
+    ({"p_beats_control": .95, "p_beats_break_even": .50}, "A", False, True, "no_paga"),
+    ({"p_beats_control": .50, "p_beats_break_even": .30}, "A", False, True, "sin_evidencia"),
+])
+def test_traffic_light_every_state(c, mode, warn, f_sig, expected):
+    assert traffic_light(c, mode, warn, f_sig) == expected
+
+
+def test_economics_break_even_and_margin():
+    e = economics({"estimate": 222.2, "se": 100, "df": 6}, price_usd_t=180, extra_cost_usd_ha=40)
+    assert e["break_even_kg_ha"] == pytest.approx(222.2, abs=0.1)
+    assert e["p_beats_break_even"] == pytest.approx(0.5, abs=0.01)
+    assert e["margin_usd_ha"] == pytest.approx(0, abs=0.1)
+
+
+@pytest.mark.parametrize("p,starts,few_reps_note", [
+    (0.01, "evidencia fuerte", False), (0.07, "alguna evidencia", False), (0.30, "sin evidencia", True)])
+def test_evidence_text(p, starts, few_reps_note):
+    t = evidence(p)
+    assert t.startswith(starts) and ("pocas repeticiones" in t) == few_reps_note
+
+
+def test_headline_prefers_best_decision_over_highest_yield():
+    from backend.analyze import report
+    d = _design(1)
+    kept, counts = clean(simulate(d, EFFECTS, seed=1), d)
+    r = report(kept, counts, d, "Testigo", TREATMENTS, 180, {"N alto": 2000, "N medio": 0})
+    states = {c["tratamiento"]: c["estado"] for c in r["contrastes"]}
+    assert states["N alto"] == "no_paga" and states["N medio"] == "conviene"
+    assert r["titular"]["tratamiento"] == "N medio" and r["titular"]["estado"] == "conviene"

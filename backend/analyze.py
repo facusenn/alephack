@@ -21,6 +21,9 @@ STATES = {  # estado -> (color, texto); tabla 2A del design review
 }
 
 
+STATE_RANK = ["conviene", "poca_seguridad", "no_paga", "sin_diferencia", "sin_evidencia"]
+
+
 def strip_means(points):
     return (points.groupby(["strip_id", "block", "treatment"], as_index=False)["yield_kg_ha"]
             .agg(rinde="mean", n="size"))
@@ -59,7 +62,7 @@ def f_test(means, control):
 def evidence(p_value):
     """Texto OFN por p-valor; si no es significativo, aclara que puede ser por pocas repeticiones."""
     text = next(t for limit, t in cfg.OFN_EVIDENCE if p_value < limit)
-    if p_value >= cfg.OFN_EVIDENCE[1][0]:
+    if p_value >= cfg.OFN_NO_EVIDENCE_P:
         text += " (puede ser que no haya efecto, o mucha variabilidad o pocas repeticiones)"
     return text
 
@@ -152,7 +155,8 @@ def report(kept, counts, design, control, treatments, price_usd_t, extra_costs_u
         c = {**cs[t], **economics(cs[t], price_usd_t, extra_costs_usd_ha.get(t, 0))}
         c["state"] = traffic_light(c, mode, bool(warnings), ftest["significativa"])
         rows.append((t, c))
-    best_t, best = max(rows, key=lambda r: r[1]["estimate"])
+    # titular = mejor decisión: primero el mejor estado del semáforo, después el mayor margen
+    best_t, best = max(rows, key=lambda r: (-STATE_RANK.index(r[1]["state"]), r[1]["margin_usd_ha"]))
     color, text = STATES[best["state"]]
     if best["state"] == "conviene":
         text = (f"Conviene: {_kg(best['estimate'])} kg/ha y "
