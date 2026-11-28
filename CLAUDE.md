@@ -29,6 +29,31 @@ Plataforma para que un productor agro diseñe, ejecute y analice ensayos a campo
 - Umbrales (CV, largo mínimo de franja, puntos mínimos) viven en un solo archivo de config, con comentario de origen. Hasta validarlos con un agrónomo: largo neto 150–200 m.
 - Todo cálculo estadístico nuevo lleva un test con un caso conocido (ej. DBCA chico con resultado calculado a mano).
 
+## Carga de datos del ensayo (entra al MVP, ampliación posterior al doc)
+
+Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario son dos vistas sobre el mismo modelo, nunca dos fuentes separadas. Definir el esquema antes de que cada persona arranque.
+
+**Asistente AI por ensayo**
+- Conversa con el productor para completar el esquema del ensayo (lote, zonas, cultivo, productos, tratamientos, maquinaria, manejo). Cada respuesta se traduce a campos estructurados que el productor confirma.
+- Recopila y explica; **no decide**. Bloques, franjas, aleatorización, validaciones y estadística los resuelve siempre el motor determinista.
+- La conversación y los datos extraídos se persisten asociados al ensayo, para retomar después.
+- Para la demo: guion de conversación probado sobre `data/sample/`.
+
+**Formulario prellenado**
+- Una vez definido lo básico, se genera un formulario con lo que el sistema ya sabe (datos subidos por el productor, datos históricos, respuestas al asistente) y el productor completa o corrige el resto.
+- Cada campo registra su origen: `user` (lo dijo/cargó el productor), `file` (salió de un archivo), `inferred` (lo dedujo el sistema). Los `inferred` se muestran marcados para revisar.
+- La maquinaria, los lotes y las prácticas habituales se guardan por productor y se reutilizan en ensayos siguientes.
+
+**Registro del manejo en la zona de ensayo** (prioridad alta)
+- El manejo se modela como una lista de labores: tipo (siembra, fertilización, aplicación foliar, cosecha, etc.), fecha, máquina, ancho de labor, dirección o línea AB, producto, dosis y geometría.
+- Las preferencias del productor son restricciones del motor, no sugerencias. Ej.: dirección de siembra fija por vientos. Si la restricción choca con la orientación óptima respecto al gradiente, el motor la respeta, reacomoda bloques y emite advertencia.
+- El ancho de franja debe ser compatible con **todas** las máquinas que pasan por el ensayo (sembradora, pulverizadora, fertilizadora, cabezal). Si el múltiplo común no entra en el lote, advertir y proponer alternativas.
+- El manejo planificado se compara contra el as-applied cuando esté disponible.
+
+**Datos históricos del productor**
+- Opcionales. Si existen, se usan para estimar heterogeneidad, dirección del gradiente y ubicación del ensayo, y para prellenar el formulario (cultivos previos, manejo habitual).
+- MVP: mapas de rinde históricos en shapefile o CSV con lat/lon de un solo formato de monitor. Detección de ensayos ocultos sigue fuera de alcance.
+
 ## Reparto (doc §11)
 
 | Persona | Área | Carpeta principal |
