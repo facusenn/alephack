@@ -1,5 +1,5 @@
 # Imagen de Demeter: la API de FastAPI sirve también el frontend y los datos de ejemplo.
-# Despliegue en Cloud Run: docs/DEPLOY.md
+# Cómo levantarla para la demo (Docker + túnel): docs/DEPLOY.md
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
