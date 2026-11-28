@@ -407,9 +407,10 @@ def nitrogen_checks(trial, res):
     return lim, q, n
 
 
-def run_design(kmz, d, trial):
+def run_design(kmz, d, trial, soil_dir=None):
     """Diseña el ensayo sin escribir archivos. Devuelve (propuesta, franjas, ctx); ctx es None si el
-    ancho es imposible, y si no trae las capas que usa la figura de main()."""
+    ancho es imposible, y si no trae las capas que usa la figura de main(). soil_dir: carpeta con el
+    suelo_capas.tif del ensayo (por defecto, la del lote)."""
     L, prof_r = load_layers(d / "capas_zonificacion.tif")
     px_ha = abs(prof_r["transform"].a * prof_r["transform"].e) / 1e4
     depth, low = ponding_layer(d, prof_r, L["dentro"] == 1)
@@ -425,8 +426,9 @@ def run_design(kmz, d, trial):
     excl_u = unary_union(raster_polys(L["exclusion"] == 1, prof_r)).buffer(CFG["exclusion_buffer_m"])
     core_u = field_u.buffer(-CFG["headland_m"]).difference(excl_u)
     soil = {}
-    if (d / "suelo_capas.tif").exists():
-        with rasterio.open(d / "suelo_capas.tif") as s:
+    soil_tif = Path(soil_dir or d) / "suelo_capas.tif"
+    if soil_tif.exists():
+        with rasterio.open(soil_tif) as s:
             soil = {k: s.read(i + 1) for i, k in enumerate(s.descriptions)}
     prio = pixel_priority(L, PROFILES[trial["objetivo"]], soil)
 

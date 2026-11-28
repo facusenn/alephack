@@ -4,3 +4,5 @@
 __pycache__/
 .pytest_cache/
 logs/
+data/trials/
+data/producers/
