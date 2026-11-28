@@ -601,7 +601,7 @@ Orden de ejecución (D6): T1 → T3 → T4 → T5 → T6 → T7 (mínimo) → vi
   - Surfaced by: Arquitectura 1, 2, 3; red flag #8
   - Files: backend/store.py, backend/tests/test_store.py
   - Verify: `pytest backend/tests/test_store.py`
-- [ ] **T3 (P1, human: ~4h / CC: ~30min)** — engine — design.py + validate.py: ancho común de todas las máquinas, ubicación, dirección fija, gradiente histórico, aleatorización
+- [x] **T3 (P1, human: ~4h / CC: ~30min)** — engine — design.py + validate.py: ancho común de todas las máquinas, ubicación, dirección fija, gradiente histórico, aleatorización
   - Surfaced by: Arquitectura 7, 8; design doc Especificación
   - Files: backend/design.py, backend/validate.py, backend/tests/test_design.py
   - Verify: `pytest backend/tests/test_design.py`

@@ -264,35 +264,35 @@ def limitations_and_questions(trial, res, L, px_ha, field_ha, excl_ha, summary):
     lim, q = [], []
     n_trt, reps, nb = len(trial["tratamientos"]), trial["repeticiones"], len(res["blocks"])
     if nb < CFG["min_blocks"]:
-        lim.append({"nivel": "bloquea", "mensaje": f"Solo entran {nb} bloques válidos; el mínimo es {CFG['min_blocks']}.",
+        lim.append({"nivel": "bloquea", "codigo": "bloques-insuficientes", "mensaje": f"Solo entran {nb} bloques válidos; el mínimo es {CFG['min_blocks']}.",
                     "opciones": ["Cambiar la orientación de las franjas", "Reducir tratamientos",
                                  f"Aceptar franjas más cortas (hoy mínimo neto {CFG['min_net_length_m']} m)"]})
     elif nb < reps:
-        lim.append({"nivel": "advierte", "mensaje": f"Pediste {reps} repeticiones y entran {nb}."})
+        lim.append({"nivel": "advierte", "codigo": "repeticiones-reducidas", "mensaje": f"Pediste {reps} repeticiones y entran {nb}."})
     if reps < CFG["recommended_reps"]:
-        lim.append({"nivel": "advierte", "mensaje": f"Con {reps} repeticiones el ensayo detecta solo diferencias grandes; se recomiendan {CFG['recommended_reps']} o más."})
+        lim.append({"nivel": "advierte", "codigo": "pocas-repeticiones", "mensaje": f"Con {reps} repeticiones el ensayo detecta solo diferencias grandes; se recomiendan {CFG['recommended_reps']} o más."})
     if n_trt > CFG["max_treatments_simple"]:
-        lim.append({"nivel": "advierte", "mensaje": f"{n_trt} tratamientos con máquinas anchas reducen repeticiones; se recomiendan 2 o 3."})
+        lim.append({"nivel": "advierte", "codigo": "muchos-tratamientos", "mensaje": f"{n_trt} tratamientos con máquinas anchas reducen repeticiones; se recomiendan 2 o 3."})
     if res["width"] > CFG["wide_strip_m"]:
-        lim.append({"nivel": "advierte", "mensaje": f"La franja mide {res['width']:.1f} m por el ancho de la máquina de aplicación; "
+        lim.append({"nivel": "advierte", "codigo": "franja-ancha", "mensaje": f"La franja mide {res['width']:.1f} m por el ancho de la máquina de aplicación; "
                     f"se cosechan {res['passes']} pasadas centrales de {trial['ancho_cabezal_m']} m y se descartan {res['margin']:.1f} m por lado."})
     elif res["margin"] > 0:
-        lim.append({"nivel": "info", "mensaje": f"El cabezal no llena la franja: cosechar {res['passes']} pasadas centradas, descartando {res['margin']:.1f} m por lado."})
+        lim.append({"nivel": "info", "codigo": "cabezal-no-llena-franja", "mensaje": f"El cabezal no llena la franja: cosechar {res['passes']} pasadas centradas, descartando {res['margin']:.1f} m por lado."})
     for i, b in enumerate(res["blocks"], 1):
         if b["frac_bajo"] > CFG["ponding_block_warn"]:
-            lim.append({"nivel": "advierte", "mensaje": f"Bloque {i}: {b['frac_bajo']:.0%} de su superficie está en un bajo sin salida, que puede anegarse con lluvias fuertes."})
+            lim.append({"nivel": "advierte", "codigo": "bloque-en-bajo", "mensaje": f"Bloque {i}: {b['frac_bajo']:.0%} de su superficie está en un bajo sin salida, que puede anegarse con lluvias fuertes."})
         if b["score"] < CFG["block_score_warn"]:
-            lim.append({"nivel": "advierte", "mensaje": f"Bloque {i}: calidad {b['score']:.0f}/100, las franjas difieren en su historial de NDVI."})
+            lim.append({"nivel": "advierte", "codigo": "bloque-baja-calidad", "mensaje": f"Bloque {i}: calidad {b['score']:.0f}/100, las franjas difieren en su historial de NDVI."})
         if b["desbalance_manejo"] > CFG["imbalance_warn"]:
-            lim.append({"nivel": "advierte", "mensaje": f"Bloque {i}: sus franjas no tienen la misma proporción de las dos zonas de manejo de la última campaña ({b['desbalance_manejo']:.0%} de diferencia)."})
+            lim.append({"nivel": "advierte", "codigo": "bloque-desbalance-manejo", "mensaje": f"Bloque {i}: sus franjas no tienen la misma proporción de las dos zonas de manejo de la última campaña ({b['desbalance_manejo']:.0%} de diferencia)."})
     spanning = [i for i, b in enumerate(res["blocks"], 1) if 0.1 < b["manejo_g1"] < 0.9]
     groups = {round(b["manejo_g1"]) for b in res["blocks"]}
     if spanning:
-        lim.append({"nivel": "info", "mensaje": f"Las franjas de los bloques {spanning} cruzan las dos zonas de manejo en la misma proporción: no sesga la comparación, pero el análisis va a separar la respuesta por zona."})
+        lim.append({"nivel": "info", "codigo": "franjas-cruzan-manejo", "mensaje": f"Las franjas de los bloques {spanning} cruzan las dos zonas de manejo en la misma proporción: no sesga la comparación, pero el análisis va a separar la respuesta por zona."})
     elif len(groups) > 1:
-        lim.append({"nivel": "info", "mensaje": "Hay bloques en cada zona de manejo y cada bloque queda de un solo lado: el efecto bloque absorbe esa diferencia."})
+        lim.append({"nivel": "info", "codigo": "bloques-por-zona-manejo", "mensaje": "Hay bloques en cada zona de manejo y cada bloque queda de un solo lado: el efecto bloque absorbe esa diferencia."})
     if excl_ha > 0:
-        lim.append({"nivel": "info", "mensaje": f"Se dejaron afuera {excl_ha:.1f} ha de manchas con comportamiento distinto al lote."})
+        lim.append({"nivel": "info", "codigo": "exclusiones", "mensaje": f"Se dejaron afuera {excl_ha:.1f} ha de manchas con comportamiento distinto al lote."})
     patches = summary.get("exclusiones", [])
     if patches:
         where = ", ".join(f"{p['ha']} ha al {p['posicion']}" for p in sorted(patches, key=lambda p: -p["ha"]))
@@ -318,14 +318,14 @@ def fertilization_checks(trial, res, soil, prof_r):
     if len(vals) < len(trial["tratamientos"]):
         q.append("¿Cuántos kg de P2O5 por hectárea aporta cada tratamiento? Si no aportan lo mismo, el ensayo compara dosis y no productos.")
     elif max(vals) - min(vals) > CFG["nutrient_equivalence_tol"] * max(vals):
-        lim.append({"nivel": "advierte", "mensaje": f"Los tratamientos no aportan el mismo fósforo ({aporte} kg P2O5/ha). Una diferencia de rinde puede deberse a la dosis y no al producto."})
+        lim.append({"nivel": "advierte", "codigo": "p-desigual", "mensaje": f"Los tratamientos no aportan el mismo fósforo ({aporte} kg P2O5/ha). Una diferencia de rinde puede deberse a la dosis y no al producto."})
     otros = trial.get("otros_nutrientes", {})
     con_extra = [t for t, n in otros.items() if n]
     if con_extra:
-        lim.append({"nivel": "advierte", "mensaje": f"{con_extra} aporta además {[otros[t] for t in con_extra]}. Se compara el paquete completo; para aislar el efecto del fósforo hay que igualar esos nutrientes en el otro tratamiento."})
+        lim.append({"nivel": "advierte", "codigo": "nutrientes-extra", "mensaje": f"{con_extra} aporta además {[otros[t] for t in con_extra]}. Se compara el paquete completo; para aislar el efecto del fósforo hay que igualar esos nutrientes en el otro tratamiento."})
     metodo = trial.get("metodo_aplicacion")
     if metodo == "voleo" and res["passes"] <= 1:
-        lim.append({"nivel": "advierte", "mensaje": "Al voleo con fertilizadora de discos los bordes de cada pasada reciben distinta dosis: una franja de una sola pasada es poco confiable (guía OFN p.26)."})
+        lim.append({"nivel": "advierte", "codigo": "voleo-una-pasada", "mensaje": "Al voleo con fertilizadora de discos los bordes de cada pasada reciben distinta dosis: una franja de una sola pasada es poco confiable (guía OFN p.26)."})
     if metodo is None:
         q.append("¿El fertilizante va en la línea con la sembradora o al voleo? Cambia el ancho de franja y la confiabilidad del ensayo.")
     if not trial.get("testigo_sin_p"):
@@ -337,11 +337,11 @@ def fertilization_checks(trial, res, soil, prof_r):
             m = ~geometry_mask([mapping(unary_union(b["strips"]))], soil["P_Bray_ppm"].shape, prof_r["transform"])
             p_blocks.append(round(float(np.nanmean(soil["P_Bray_ppm"][m])), 1))
         if min(p_blocks) > CFG["p_bray_no_response_ppm"]:
-            lim.append({"nivel": "advierte", "mensaje": f"Todos los bloques tienen P Bray alto ({p_blocks} ppm): es poco probable ver diferencias entre fuentes de fósforo."})
+            lim.append({"nivel": "advierte", "codigo": "p-bray-alto", "mensaje": f"Todos los bloques tienen P Bray alto ({p_blocks} ppm): es poco probable ver diferencias entre fuentes de fósforo."})
         else:
-            lim.append({"nivel": "info", "mensaje": f"P Bray medio por bloque: {p_blocks} ppm (respuesta probable por debajo de {CFG['p_bray_response_ppm']} ppm)."})
+            lim.append({"nivel": "info", "codigo": "p-bray-por-bloque", "mensaje": f"P Bray medio por bloque: {p_blocks} ppm (respuesta probable por debajo de {CFG['p_bray_response_ppm']} ppm)."})
     else:
-        lim.append({"nivel": "advierte", "mensaje": "Sin P Bray georreferenciado no se pueden priorizar las zonas donde el fósforo limita el rinde. Cargá el análisis con la plantilla."})
+        lim.append({"nivel": "advierte", "codigo": "sin-p-bray", "mensaje": "Sin P Bray georreferenciado no se pueden priorizar las zonas donde el fósforo limita el rinde. Cargá el análisis con la plantilla."})
     return lim, q
 
 
@@ -365,8 +365,8 @@ def n_per_treatment(trial):
 def nitrogen_checks(trial, res):
     lim, q = [], []
     n, notes = n_per_treatment(trial)
-    lim.append({"nivel": "info", "mensaje": "N aportado por tratamiento (kg N/ha): " + ", ".join(f"{t}: {v}" for t, v in n.items())})
-    lim += [{"nivel": "info", "mensaje": x} for x in notes]
+    lim.append({"nivel": "info", "codigo": "n-por-tratamiento", "mensaje": "N aportado por tratamiento (kg N/ha): " + ", ".join(f"{t}: {v}" for t, v in n.items())})
+    lim += [{"nivel": "info", "codigo": "nota-nitrogeno", "mensaje": x} for x in notes]
     det = trial["detalle_tratamientos"]
 
     def urea(t):
@@ -383,20 +383,20 @@ def nitrogen_checks(trial, res):
         names = ", ".join(it["producto"] for it in extra)
         control = [u for u in det if u != t and not others(u) and abs(urea(u) - urea(t)) < 1e-6]
         if not control:
-            lim.append({"nivel": "advierte", "mensaje": f"'{t}' combina {urea(t):.0f} kg/ha de urea con {names}, pero no hay un tratamiento con {urea(t):.0f} kg/ha de urea sola. Sin él no se puede saber si el efecto es del producto o de que el lote no necesitaba más N."})
+            lim.append({"nivel": "advierte", "codigo": "falta-testigo-urea-reducida", "mensaje": f"'{t}' combina {urea(t):.0f} kg/ha de urea con {names}, pero no hay un tratamiento con {urea(t):.0f} kg/ha de urea sola. Sin él no se puede saber si el efecto es del producto o de que el lote no necesitaba más N."})
         else:
-            lim.append({"nivel": "info", "mensaje": f"'{t}' contra '{control[0]}' aísla el efecto de {names}; '{t}' contra '{ref}' responde si {names} puede reemplazar urea."})
+            lim.append({"nivel": "info", "codigo": "contrastes-nitrogeno", "mensaje": f"'{t}' contra '{control[0]}' aísla el efecto de {names}; '{t}' contra '{ref}' responde si {names} puede reemplazar urea."})
         removed = (urea(ref) - urea(t)) * 0.46
         product_n = sum(it["dosis"] * (it.get("densidad_kg_l") or 1.0 if it["unidad"].lower().startswith("l") else 1)
                         * it.get("N_pct", 0) / 100 for it in extra)
         if removed > 0 and product_n < CFG["product_n_negligible"] * removed:
-            lim.append({"nivel": "info", "mensaje": f"{names} aporta {product_n:.2f} kg N/ha y se quitan {removed:.0f} kg N/ha de urea. El ensayo no compara fuentes de N a igual dosis: evalúa si el producto hace que el cultivo aproveche mejor el N del suelo. Tiene sentido si el lote tiene N disponible; en un lote pobre en N el riesgo de perder rinde es alto."})
+            lim.append({"nivel": "info", "codigo": "producto-casi-sin-n", "mensaje": f"{names} aporta {product_n:.2f} kg N/ha y se quitan {removed:.0f} kg N/ha de urea. El ensayo no compara fuentes de N a igual dosis: evalúa si el producto hace que el cultivo aproveche mejor el N del suelo. Tiene sentido si el lote tiene N disponible; en un lote pobre en N el riesgo de perder rinde es alto."})
     if res["margin"] == 0:
-        lim.append({"nivel": "advierte", "mensaje": "Sin margen entre franjas: en ensayos de N las plantas del borde toman N de la franja vecina (guía OFN p.14). Conviene descartar los surcos de borde en la cosecha."})
+        lim.append({"nivel": "advierte", "codigo": "sin-borde-n", "mensaje": "Sin margen entre franjas: en ensayos de N las plantas del borde toman N de la franja vecina (guía OFN p.14). Conviene descartar los surcos de borde en la cosecha."})
     else:
-        lim.append({"nivel": "info", "mensaje": f"Los {res['margin']:.1f} m que no se cosechan a cada lado de la franja funcionan como borde: evitan que el N de una franja beneficie a la vecina."})
+        lim.append({"nivel": "info", "codigo": "margen-como-borde", "mensaje": f"Los {res['margin']:.1f} m que no se cosechan a cada lado de la franja funcionan como borde: evitan que el N de una franja beneficie a la vecina."})
     if any(b["frac_bajo"] > 0 for b in res["blocks"]):
-        lim.append({"nivel": "info", "mensaje": "Algunos bloques tocan bajos: si se anegan, el N se pierde por desnitrificación y puede confundir el resultado."})
+        lim.append({"nivel": "info", "codigo": "bloques-en-bajo-n", "mensaje": "Algunos bloques tocan bajos: si se anegan, el N se pierde por desnitrificación y puede confundir el resultado."})
     q.append("¿Tenés nitratos de presiembra (0-60 cm)? Con N disponible alto es más probable que la urea reducida no pierda rinde, y eso cambia cómo leer el resultado.")
     q.append("¿Cuál fue el cultivo antecesor? Después de soja hay más N disponible que después de maíz o trigo.")
     q.append("¿En qué estado aplicás la urea y con qué fertilizadora? ¿Al voleo o incorporada?")
@@ -419,7 +419,7 @@ def main():
     L["bajo"] = low.astype("float32")
     sw = strip_width(trial_machines(trial), trial["ancho_cabezal_m"], CFG["min_harvest_margin_m"])
     if sw is None:
-        msg = {"nivel": "bloquea", "mensaje": f"No hay un ancho de franja menor a {CFG['max_strip_m']} m que puedan aplicar todas las máquinas del tratamiento y cosechar el cabezal.",
+        msg = {"nivel": "bloquea", "codigo": "ancho-imposible", "mensaje": f"No hay un ancho de franja menor a {CFG['max_strip_m']} m que puedan aplicar todas las máquinas del tratamiento y cosechar el cabezal.",
                "opciones": ["Usar corte por secciones en la pulverizadora", "Aplicar todos los tratamientos con la misma máquina", "Cambiar de fertilizadora"]}
         (out / "propuesta.json").write_text(json.dumps({"ensayo": trial["nombre"], "limitaciones": [msg]}, ensure_ascii=False, indent=2), encoding="utf-8")
         print(msg)
@@ -470,9 +470,9 @@ def main():
     fuentes = {"productividad": f"mapas de rinde en {yield_camps} + NDVI en el resto" if yield_camps else "solo NDVI satelital",
                "suelo": sorted(soil) if soil else "sin análisis cargado"}
     if not yield_camps:
-        lim.append({"nivel": "info", "mensaje": "No hay mapas de rinde cargados: la productividad histórica sale solo del NDVI satelital, que satura en años buenos."})
+        lim.append({"nivel": "info", "codigo": "sin-mapas-rinde", "mensaje": "No hay mapas de rinde cargados: la productividad histórica sale solo del NDVI satelital, que satura en años buenos."})
     if not soil:
-        lim.append({"nivel": "advierte", "mensaje": "Sin análisis de suelo georreferenciado. Podés cargarlo con la plantilla de Excel."})
+        lim.append({"nivel": "advierte", "codigo": "sin-analisis-suelo", "mensaje": "Sin análisis de suelo georreferenciado. Podés cargarlo con la plantilla de Excel."})
     if trial["objetivo"] == "fertilizacion_p":
         lp, qp = fertilization_checks(trial, best, soil, prof_r)
         lim += lp

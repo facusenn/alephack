@@ -6,7 +6,7 @@ Solo lo que hay que construir. El porqué y el historial están en `docs/designs
 
 - App web en español rioplatense para productores. Nombre en pantalla: **Demeter**, subtítulo "Ensayos a campo" (4A).
 - 3 pasos con stepper: **Ensayo → Diseño → Informe**. No hay pantalla Cosecha: "Continuar" en Diseño simula la cosecha y abre el Informe (1C).
-- Demo sobre lote sintético con efecto verdadero conocido: `{"Testigo": 0, "N medio": 350, "N alto": 600}` (efectos fijos, sin UI). Que el efecto real se conoce lo explica quien presenta; no hay sello en pantalla (3A).
+- Demo sobre el lote real anonimizado de `data/sample/lote_demo/` (92 ha, sudeste de Córdoba) con los 5 ensayos de `data/sample/ensayos_ejemplo/`. La cosecha es simulada con efectos conocidos (no hay mapas de rinde reales del lote). Que el efecto real se conoce lo explica quien presenta; no hay sello en pantalla (3A).
 
 ## Stack y orden
 
@@ -17,11 +17,11 @@ Solo lo que hay que construir. El porqué y el historial están en `docs/designs
 
 ## Motor
 
-**Ancho de franja.** Anchos redondeados a 0,5 m. Compatible con **todas** las máquinas del ensayo (sembradora, pulverizadora, fertilizadora, cabezal): menor múltiplo común con tolerancia 0,5 m y hasta 3 pasadas de cabezal; si el cabezal excede la franja por la tolerancia, advertencia. Sin solución: menor múltiplo del ancho de aplicación ≥ cabezal + 2 m, con una pasada de cosecha centrada y bordes descartados. Si no entra en el lote, error con alternativas.
+**Diseño del ensayo.** Lo hace `backend/engine/trial_design.py` (motor de Lucas; detalle en `backend/README.md`): entrada `escenario.json`, salida `propuesta.json` + `franjas.geojson`. Ancho de franja según la máquina que aplica el tratamiento y el cabezal (las labores uniformes no cuentan; al voleo ≥ 2 pasadas; si el cabezal no llena la franja, pasadas centradas y margen como borde; > 60 m bloquea). Bloques candidatos por orientación descontando cabeceras (20 m), exclusiones (+10 m) y 15 m de retraso de flujo por punta; score por ensayo de uniformidad virtual sobre NDVI histórico; aleatorización balanceada por posición con semilla. Cada limitación tiene `nivel` (bloquea/advierte/info) y `codigo` estable.
 
-**Ubicación.** Cabecera de 20 m hacia adentro. Franjas a lo largo del lado largo del rectángulo rotado mínimo, o de la dirección fija del productor si la cargó. Ensayo centrado en `representative_point()` del lote, largo `min(400 m, lo que entre)`. Si no entra, baja repeticiones hasta 3 (con advertencia). Mínimo 230 m netos con 3 repeticiones; si no, error "El lote no alcanza para un ensayo mínimo: necesitás X m de ancho y 230 m de largo útiles." (OV4)
+**Validación previa** (`backend/validate.py`). Antes del motor: ≥ 2 tratamientos, testigo (campo `testigo` o tratamiento llamado "Testigo"), ≥ 3 repeticiones, monitor de rinde o plan alternativo. `validate(escenario, propuesta)` junta eso con las limitaciones del motor en errores / advertencias / info.
 
-**Bloques.** Grupos de franjas vecinas, una por tratamiento, orden aleatorio por bloque con `numpy.random.default_rng(semilla)`. Repeticiones = dato del usuario (default 4); con 2, error que bloquea. Si la dirección fija deja los bloques a favor del gradiente: solo advertencia "los bloques cruzan ambientes" (OV5). Sin históricos: advertencia "bloqueo a ciegas"; con históricos, gradiente estimado con `rinde ~ x + y` en UTM.
+**Simulador sobre el diseño real.** `backend/design.py::local_from_franjas` pasa las franjas del motor a coordenadas locales (dirección tomada de la geometría); cada franja conserva su largo útil.
 
 **Simulador** (D7, hecho en `backend/simulate.py`). Rinde base 9.000 kg/ha + efecto + gradiente suave por posición (500 kg/ha de loma a bajo + ondulación) + efecto aleatorio por franja (σ 200) + ruido por punto (σ 600). Cosecha a 6 km/h, 1 punto/s, pasadas en serpentina, con cabeceras, retraso de flujo, 2% outliers y 5% puntos lentos.
 
@@ -71,7 +71,7 @@ Umbrales en `backend/config.py`, marcados "a validar con agrónomo".
 
 **Ensayo** (mockup `docs/mockups/carga-ensayo-C.png`):
 - Mapa a la izquierda; formulario con chips de origen a la derecha. Confirmar aparece solo en "Sugerido, revisar".
-- Mapa vacío con "Dibujá el lote o subí un GeoJSON" y botón "Cargar ejemplo (Pergamino)".
+- Mapa vacío con "Dibujá el lote o subí un GeoJSON" y botón "Cargar ejemplo (lote demo)".
 - Labores e históricos plegados bajo "Opcional".
 - Chat en cajón lateral que corre el formulario y nunca tapa "Generar diseño", con el aviso "El asistente puede cometer errores. Verificá siempre la información."
 - Estados del chat: pensando (3 puntos), sin red, campo escrito (late y queda "Sugerido, revisar").

@@ -22,11 +22,11 @@ def simulate(design, effects, seed):
     (solo para tests; no la usa la limpieza).
     """
     rng = np.random.default_rng(seed)
-    L = design["length_m"]
-    width = design["strips"][-1]["x1"]
+    width = max(s["x1"] for s in design["strips"])
     step = C.HARVEST_SPEED_KMH / 3.6 * C.LOG_INTERVAL_S
     rows = []
     for s in design["strips"]:
+        L = s.get("length_m", design["length_m"])  # cada bloque puede tener su propio tramo útil
         x = (s["x0"] + s["x1"]) / 2
         base = (C.BASE_YIELD_KG_HA + effects.get(s["treatment"], 0) + _gradient(x, width)
                 + rng.normal(0, C.STRIP_EFFECT_SD))

@@ -9,15 +9,19 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt   # Linux/Mac: .venv/bin/python
 .venv/Scripts/python -m pytest backend/tests               # tests
 .venv/Scripts/python -m backend.demo                       # el motor recupera el efecto real
+.venv/Scripts/python -m backend.demo soja_fungicida        # otro de los 5 ensayos de ejemplo
 ```
 
-Salida esperada de la demo (resumen):
+La demo toma un ensayo diseñado sobre el lote demo (`data/sample/ensayos_ejemplo/`), le simula la cosecha con efectos conocidos y muestra que el análisis los encuentra. Salida esperada (resumen):
 
 ```
-N alto  +600  →  +607 (de +180 a +1.033)
-Sin bloques, comparando una franja de N alto contra una de testigo: de 16 comparaciones
-posibles, el resultado va de +205 a +1.183 kg/ha (real: +600).
+Híbridos de maíz en el lote demo: 12 franjas de 8.4 m en 4 bloques.
+Híbrido B   +600   +650 (de +145 a +1.155)
+Sin bloques, comparando una franja de Híbrido B contra una de Híbrido habitual: de 16
+comparaciones posibles, el resultado va de -35 a +1.063 kg/ha (real: +600).
 ```
+
+El diseño, la ambientación y los datos satelitales están en `backend/engine/` (ver `backend/README.md`).
 
 ## Documentación
 

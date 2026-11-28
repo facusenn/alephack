@@ -26,10 +26,11 @@ def clean(points, design, rule="iqr"):
     """Devuelve (puntos limpios, conteos por motivo). total = suma(eliminados) + limpios."""
     p = points
     counts = {"total": len(p)}
+    lengths = {s["strip_id"]: s.get("length_m", design["length_m"]) for s in design["strips"]}
     # cada filtro mira solo lo que dejó el anterior: un punto se cuenta en un único motivo
     steps = [
         ("no_numerico", lambda q: ~np.isfinite(q["yield_kg_ha"])),
-        ("cabecera", lambda q: (q["y"] < 0) | (q["y"] > design["length_m"])),
+        ("cabecera", lambda q: (q["y"] < 0) | (q["y"] > q["strip_id"].map(lengths))),
         ("primeros_15m", lambda q: q["dist_in_pass"] < C.FLOW_DELAY_M),
         ("velocidad", lambda q: q["speed_kmh"] < C.MIN_SPEED_KMH),
     ]
