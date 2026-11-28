@@ -10,12 +10,12 @@ Plataforma para que un productor agro diseñe, ejecute y analice ensayos a campo
 - **Pragmatismo para el usuario:** pocas preguntas, defaults razonables, todo lo avanzado opcional.
 - Navegación web: siempre `/browse` de gstack. Nunca `mcp__claude-in-chrome__*`.
 
-## Stack (default del doc; cambiar acá si el equipo decide otra cosa)
+## Stack (decidido; plan en `docs/designs/informe-cosecha-hackaton.md`, leerlo antes de programar)
 
-- `frontend/` — Next.js + MapLibre (o Leaflet) con dibujo de polígonos; Turf.js para geometría en el navegador.
-- `backend/` — Python FastAPI; geopandas/shapely (KMZ/KML/shapefile/GeoJSON), statsmodels (`mixedlm`) para el modelo mixto.
-- DB — Supabase (Postgres + PostGIS) para lotes, ensayos y expertos (búsqueda por distancia con `ST_DWithin`).
-- `data/sample/` — lote, ambientación, rinde histórico y rinde de cosecha de ejemplo + expertos semilla.
+- `backend/` — Python FastAPI; sirve también el frontend. geopandas/shapely/pyproj para geometría (proyección UTM desde el centroide del lote), statsmodels OLS `rinde ~ C(tratamiento) + C(bloque)` sobre promedios por franja con IC t.
+- `frontend/` — una página HTML + JS vanilla con Leaflet + Leaflet.draw, sin build.
+- Persistencia — archivos JSON en `data/` (`data/trials/<id>/`, `data/producers/<id>.json`). Sin base de datos.
+- `data/sample/` — lote de ejemplo, expertos semilla. El rinde de cosecha e histórico de la demo los genera el simulador (lote sintético con efecto verdadero conocido).
 
 ## Reglas de dominio (no negociables, son el diferencial)
 
@@ -60,15 +60,9 @@ Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario so
 - Opcionales. Si existen, se usan para estimar heterogeneidad, dirección del gradiente y ubicación del ensayo, y para prellenar el formulario (cultivos previos, manejo habitual).
 - MVP: mapas de rinde históricos en shapefile o CSV con lat/lon de un solo formato de monitor. Detección de ensayos ocultos sigue fuera de alcance.
 
-## Reparto (doc §11)
+## Modo de trabajo
 
-| Persona | Área | Carpeta principal |
-|---|---|---|
-| 1 | Mapa y carga de datos | `frontend/` |
-| 2 | Motor de diseño y análisis | `backend/` |
-| 3 | Expertos, datos de ejemplo, pitch | `backend/experts`, `data/sample/`, `pitch/` |
-
-Contrato entre frontend y backend: GeoJSON (EPSG:4326) en la API; el backend proyecta a UTM para medir en metros. Cada persona puede usar `/freeze <carpeta>` para no pisar a los demás.
+Todo se construye en una sola sesión, en el orden de abajo (no hay reparto por persona). Contrato entre frontend y backend: GeoJSON (EPSG:4326) en la API; el backend proyecta a UTM para medir en metros.
 
 ## Flujo con gstack
 
@@ -91,9 +85,9 @@ Contrato entre frontend y backend: GeoJSON (EPSG:4326) en la API; el backend pro
 
 ## Orden de construcción sugerido
 
-1. Datos de ejemplo en `data/sample/` (sin esto no hay demo).
-2. Carga/dibujo de lote + formulario de tratamientos y maquinaria.
-3. Motor DBCA + validaciones + semáforo → visualización en mapa → export GeoJSON/shapefile.
-4. Carga de rinde de cosecha → limpieza → modelo mixto → informe de una página.
-5. Base de expertos + búsqueda por distancia y especialidad.
-6. Pitch y demo grabada como respaldo.
+1. Simulador + test de recuperación del efecto verdadero (si no pasa, no hay momento wow).
+2. Esquema `Trial` + guardado JSON (base del formulario y del asistente).
+3. Motor DBCA + validaciones → limpieza → análisis OLS → informe JSON, con tests.
+4. Frontend: lote en Leaflet, formulario precargado, diseño en el mapa, informe (variante C de `docs/mockups/`).
+5. Labores, datos históricos y asistente IA sobre el mismo `Trial`.
+6. Expertos, export GeoJSON, pitch y demo grabada de respaldo.
