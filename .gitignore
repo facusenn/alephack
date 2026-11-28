@@ -6,3 +6,6 @@ __pycache__/
 logs/
 data/trials/
 data/producers/
+node_modules/
+.DS_Store
+Thumbs.db

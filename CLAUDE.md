@@ -86,13 +86,26 @@ Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario so
 
 ## Modo de trabajo
 
-Trabajan varias personas en paralelo, cada una en su rama y con su propio PR a `main`:
+Trabajan varias personas en paralelo, cada una en su rama y con su propio PR a `main`. Las ramas salen siempre de `main` actualizado; una rama mergeada no se reutiliza.
 
 | Quién | Área | Rama | Carpetas |
 |---|---|---|---|
-| Facu | Todo el servidor: API, ambientación y diseño (`backend/engine/`), simulador, limpieza, análisis | `plan-y-motor` | `backend/` |
-| Nico | Frontend | `frontend` (sale de `plan-y-motor` hasta que se mergee el PR #2) | `frontend/` |
-| Lucas | A confirmar | la suya | a confirmar |
+| Facu | API, simulador, limpieza, análisis, guardado, asistente | una rama por tema, desde `main` | `backend/` |
+| Nico | Frontend | `frontend`, desde `main` | `frontend/` |
+| Lucas | Ambientación y diseño (`backend/engine/`), análisis de suelo, datos de ejemplo | una rama por tema, desde `main` | `backend/engine/`, `data/sample/` |
+
+**Subir el frontend.** `main` ya tiene todo el backend que usa el frontend (contrato completo en `docs/SPEC.md`, incluidos los endpoints `/trials/...`).
+
+```bash
+git fetch origin
+git checkout -b frontend origin/main        # si la rama ya existe: git checkout frontend && git merge origin/main
+# trabajar solo en frontend/
+git add frontend && git commit -m "..."
+git push -u origin frontend                 # y abrir el PR contra main
+```
+
+- Leaflet y Leaflet.draw van copiados en `frontend/vendor/` (sin CDN). FastAPI sirve `frontend/` en `/` apenas existe la carpeta: `.venv/Scripts/python -m uvicorn backend.app:app --reload` y abrir `http://localhost:8000`.
+- Antes del PR: `git merge origin/main` y correr los tests del backend.
 
 - **El contrato de la API vive en `docs/SPEC.md`, sección "Contrato de la API".** Es lo único que une frontend y backend. No se cambia un nombre de campo sin acordarlo, y el cambio se escribe primero en SPEC.md.
 - No editar carpetas de otro sin avisar. Si hace falta, se puede usar `/freeze <carpeta>` para no tocar lo ajeno.
