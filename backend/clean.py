@@ -1,7 +1,9 @@
 """Limpieza de rindes con conteo por motivo. Ambas reglas de outliers se aplican por franja (OV3)."""
 import numpy as np
+import shapely
 
 from backend import config as C
+from backend.design import absolute_xy
 
 RULES = {
     "iqr": "IQR 1,5 por franja: no se deja arrastrar por ceros y picos extremos. "
@@ -22,14 +24,25 @@ def _outlier_mask(values, rule):
     raise ValueError(f"regla desconocida: {rule}")
 
 
-def clean(points, design, rule="iqr"):
-    """Devuelve (puntos limpios, conteos por motivo). total = suma(eliminados) + limpios."""
+def clean(points, design, rule="iqr", excluded=None):
+    """Devuelve (puntos limpios, conteos por motivo). total = suma(eliminados) + limpios.
+
+    excluded: zona post-cosecha en el marco rotado (design.zone_to_local); sus puntos salen de
+    todos los tratamientos (guía OFN p.35).
+    """
     p = points
     counts = {"total": len(p)}
     lengths = {s["strip_id"]: s.get("length_m", design["length_m"]) for s in design["strips"]}
+
+    def in_zone(q):
+        if excluded is None or q.empty:
+            return np.zeros(len(q), dtype=bool)
+        return shapely.contains_xy(excluded, *absolute_xy(design, q))
+
     # cada filtro mira solo lo que dejó el anterior: un punto se cuenta en un único motivo
     steps = [
         ("no_numerico", lambda q: ~np.isfinite(q["yield_kg_ha"])),
+        ("zona_excluida", in_zone),
         ("cabecera", lambda q: (q["y"] < 0) | (q["y"] > q["strip_id"].map(lengths))),
         ("primeros_15m", lambda q: q["dist_in_pass"] < C.FLOW_DELAY_M),
         ("velocidad", lambda q: q["speed_kmh"] < C.MIN_SPEED_KMH),

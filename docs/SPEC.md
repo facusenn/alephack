@@ -60,10 +60,7 @@ Es lo único que une frontend y backend: no se cambia un nombre de campo sin avi
 
 **Restricción del MVP:** el motor necesita capas precalculadas por lote (zonificación, relieve, NDVI). Hoy solo existe `lote_demo`. Un lote dibujado sin capas devuelve el error `demeter/lote-sin-capas`.
 
-**Estado (28/11):** el contrato está acordado, pero los endpoints todavía no existen (T6).
-- Ya está el cálculo detrás de `franjas` (de `trial_design.py`), `validacion`, `limpieza`, `contrastes.{estimado_kg_ha, ic95_kg_ha, p_supera_testigo}` y `franja_unica`.
-- Falta implementar `titular`, `prueba_f`, `break_even_kg_ha`, `p_supera_break_even`, `margen_usd_ha`, `evidencia` y `zonas_excluidas`.
-- Mientras tanto, el frontend trabaja con respuestas de ejemplo que respeten estos nombres.
+**Estado (28/11):** los 4 endpoints están implementados en `backend/app.py` y cubiertos por `backend/tests/test_api.py`. Correr con `.venv/Scripts/python -m uvicorn backend.app:app --reload` (puerto 8000; CORS abierto para desarrollo local). Tiempos medidos: `/design` ~4,5 s (corre el motor), `/analyze` ~0,5 s. Si existe `frontend/`, la misma app lo sirve en `/`. Además de lo listado, `/analyze` devuelve `precio_grano_usd_t` (el usado; referencia por cultivo si no se manda), `contrastes[].estado` y `titular.tratamiento`. Si el escenario no trae `cultivo`, se deduce del nombre.
 
 ### `GET /lotes`
 Respuesta: `[{"lote_id": "lote_demo", "nombre": "Lote demo", "ha": 92, "contorno": <Feature>, "zonas": <FeatureCollection>}]`. `zonas` sale de `zonas.geojson` (zonas y exclusiones, para pintar el mapa).

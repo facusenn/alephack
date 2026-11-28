@@ -23,6 +23,7 @@ Toda dependencia nueva va a `requirements.txt` con versión `==` en el mismo cam
 
 - Tests: `.venv/Scripts/python -m pytest backend/tests`
 - Demo del motor (verifica que recupera el efecto real): `.venv/Scripts/python -m backend.demo`
+- API: `.venv/Scripts/python -m uvicorn backend.app:app --reload` (contrato en `docs/SPEC.md`)
 - Correr siempre desde la raíz del repo (los imports usan `backend.`).
 
 ## Stack (decidido; para programar leer `docs/SPEC.md`; el porqué está en `docs/designs/informe-cosecha-hackaton.md`)

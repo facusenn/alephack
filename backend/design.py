@@ -6,6 +6,7 @@ x crece a lo ancho (entre franjas) e y a lo largo (dirección de trabajo), con y
 del tramo útil de cada franja.
 """
 import numpy as np
+import shapely
 from pyproj import CRS, Transformer
 from pyproj.aoi import AreaOfInterest
 from pyproj.database import query_utm_crs_info
@@ -58,9 +59,38 @@ def local_from_franjas(franjas, treatments):
     for i, (f, p) in enumerate(zip(feats, polys)):
         x0, y0, x1, y1 = p.bounds
         props = f["properties"]
-        strips.append({"strip_id": i, "block": props["bloque"], "treatment": props["tratamiento"],
-                       "x0": x0 - x_min, "x1": x1 - x_min, "length_m": y1 - y0})
+        strips.append({"strip_id": i, "block": props["bloque"], "franja": props.get("franja", i + 1),
+                       "treatment": props["tratamiento"], "x0": x0 - x_min, "x1": x1 - x_min,
+                       "y0": y0, "length_m": y1 - y0})
     widths = [s["x1"] - s["x0"] for s in strips]
     return {"strips": strips, "length_m": max(s["length_m"] for s in strips),
             "strip_width_m": float(np.median(widths)), "treatments": list(treatments),
-            "reps": len({s["block"] for s in strips}), "seed": None}
+            "reps": len({s["block"] for s in strips}), "seed": None,
+            # marco para ir y volver de lat/lon: UTM -> rotar `rot` grados -> correr x en x_min
+            "frame": {"crs": to_utm.target_crs.to_epsg(), "rot": rot, "x_min": x_min}}
+
+
+def zone_to_local(design, geometry_ll):
+    """Zona excluida (GeoJSON EPSG:4326) al marco rotado sin desplazar, para compararla con
+    los puntos vía absolute_xy()."""
+    fr = design["frame"]
+    to_utm = Transformer.from_crs(4326, fr["crs"], always_xy=True)
+    g = shapely.transform(shape(geometry_ll),
+                          lambda c: np.column_stack(to_utm.transform(c[:, 0], c[:, 1])))
+    return affinity.rotate(g, fr["rot"], origin=(0, 0))
+
+
+def absolute_xy(design, points):
+    """Coordenadas de los puntos en el marco rotado (x absoluta, y desde el origen, no desde la franja)."""
+    y0 = points["strip_id"].map({s["strip_id"]: s.get("y0", 0.0) for s in design["strips"]})
+    return points["x"].to_numpy() + design["frame"]["x_min"], (points["y"] + y0).to_numpy()
+
+
+def points_to_lonlat(design, points):
+    """Lon/lat de los puntos (para la vista 'Por rinde' del informe)."""
+    fr = design["frame"]
+    X, Y = absolute_xy(design, points)
+    a = np.radians(-fr["rot"])  # deshacer la rotación alrededor del origen
+    xu, yu = X * np.cos(a) - Y * np.sin(a), X * np.sin(a) + Y * np.cos(a)
+    lon, lat = Transformer.from_crs(fr["crs"], 4326, always_xy=True).transform(xu, yu)
+    return lon, lat
