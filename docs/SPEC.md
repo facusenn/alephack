@@ -54,6 +54,89 @@ Umbrales en `backend/config.py`, marcados "a validar con agrónomo".
 - Labores: lista con tipo, fecha, máquina, ancho, dirección o línea AB, producto, dosis y geometría. Las preferencias del productor son restricciones del motor.
 - Históricos: CSV con lat/lon/rinde de un formato. 422 si faltan columnas (listándolas); advertencia si lat/lon parecen invertidas (rango de Argentina); 413 si pesa más de 50 MB.
 
+## Contrato de la API (frontend ↔ backend)
+
+Es lo único que une frontend y backend: no se cambia un nombre de campo sin avisar al otro lado. Nombres en español `snake_case`, como `escenario.json` y `propuesta.json`. Geometrías GeoJSON en EPSG:4326. Etapa sin estado (D6): el navegador guarda el escenario y la propuesta y los reenvía.
+
+**Restricción del MVP:** el motor necesita capas precalculadas por lote (zonificación, relieve, NDVI). Hoy solo existe `lote_demo`. Un lote dibujado sin capas devuelve el error `demeter/lote-sin-capas`.
+
+**Estado (28/11):** el contrato está acordado, pero los endpoints todavía no existen (T6).
+- Ya está el cálculo detrás de `franjas` (de `trial_design.py`), `validacion`, `limpieza`, `contrastes.{estimado_kg_ha, ic95_kg_ha, p_supera_testigo}` y `franja_unica`.
+- Falta implementar `titular`, `prueba_f`, `break_even_kg_ha`, `p_supera_break_even`, `margen_usd_ha`, `evidencia` y `zonas_excluidas`.
+- Mientras tanto, el frontend trabaja con respuestas de ejemplo que respeten estos nombres.
+
+### `GET /lotes`
+Respuesta: `[{"lote_id": "lote_demo", "nombre": "Lote demo", "ha": 92, "contorno": <Feature>, "zonas": <FeatureCollection>}]`. `zonas` sale de `zonas.geojson` (zonas y exclusiones, para pintar el mapa).
+
+### `GET /ensayos-ejemplo`
+Respuesta: `[{"id": "maiz_hibridos", "nombre": "Híbridos de maíz", "escenario": {...}}]`, los 5 de `data/sample/ensayos_ejemplo/`. Es lo que usa el botón "Cargar ejemplo".
+
+### `POST /design`
+Pedido:
+```json
+{
+  "lote_id": "lote_demo",
+  "escenario": {
+    "nombre": "Híbridos de maíz", "objetivo": "general", "cultivo": "maíz",
+    "tratamientos": ["Híbrido habitual", "Híbrido A", "Híbrido B"], "testigo": "Híbrido habitual",
+    "repeticiones": 4,
+    "maquinas_tratamiento": [{"nombre": "sembradora", "ancho_m": 8.4, "voleo": false, "seccion_m": null}],
+    "ancho_cabezal_m": 8.4, "semilla": 20261128, "orientacion_grados": null,
+    "detalle_tratamientos": null, "monitor_rinde": true, "plan_cosecha_alternativo": false
+  }
+}
+```
+`objetivo`: `general | por_ambiente | fertilizacion_p | fertilizacion_n`. En lugar de `maquinas_tratamiento` se acepta `ancho_aplicacion_m` (una sola máquina). `orientacion_grados`: null para que elija el motor, o la dirección fija del productor (grados desde el este).
+
+Respuesta 200 (también si el diseño queda bloqueado: es un resultado, no un error):
+```json
+{
+  "bloqueado": false,
+  "validacion": {"errores": [], "advertencias": [{"codigo": "sin-analisis-suelo", "mensaje": "..."}], "info": [...]},
+  "propuesta": { "...": "salida de trial_design.py tal cual (ver propuesta.json)" },
+  "franjas": {"type": "FeatureCollection", "features": [{"properties": {"bloque": 1, "franja": 1, "tratamiento": "Híbrido A"}, "geometry": {...}}]}
+}
+```
+De `propuesta` el frontend usa: `ancho_franja_m`, `pasadas_cosecha_por_franja`, `como_aplica_cada_maquina`, `orientacion_grados`, `area_ensayo_ha`, `semilla_aleatorizacion`, `bloques[].{bloque, tratamientos_en_orden, largo_neto_m, score}`, `alternativas` y `preguntas_para_el_productor`. Si `bloqueado`, `franjas` viene vacío y `validacion.errores` explica por qué. Cada ítem de `validacion` trae `codigo` estable; en las propuestas de ejemplo viejas puede venir `sin-codigo`.
+
+### `POST /analyze`
+Pedido:
+```json
+{
+  "escenario": {"...": "el mismo de /design"},
+  "franjas": {"type": "FeatureCollection", "features": ["..."]},
+  "cosecha": {"tipo": "simulada", "semilla": 1},
+  "precios": {"grano_usd_t": 180, "costo_extra_usd_ha": {"Híbrido A": 25, "Híbrido B": 40}},
+  "regla_outliers": "iqr",
+  "modo_semaforo": "B",
+  "zonas_excluidas": null
+}
+```
+`cosecha.tipo` hoy solo puede ser `simulada`, con los efectos fijos de la demo; `archivo` queda para después. `costo_extra_usd_ha` va por tratamiento, contra el testigo. `regla_outliers`: `iqr` (default) o `sd2`. `modo_semaforo`: `B` (default) o `A`. `zonas_excluidas`: FeatureCollection opcional dibujada en el Informe.
+
+Respuesta 200:
+```json
+{
+  "titular": {"estado": "conviene", "color": "verde", "texto": "Conviene: +650 kg/ha y +US$ 77/ha"},
+  "contrastes": [{
+    "tratamiento": "Híbrido B", "estimado_kg_ha": 650, "ic95_kg_ha": [145, 1155],
+    "p_supera_testigo": 0.98, "break_even_kg_ha": 222, "p_supera_break_even": 0.93,
+    "margen_usd_ha": 77, "evidencia": "evidencia fuerte"
+  }],
+  "prueba_f": {"p_valor": 0.03, "significativa": true},
+  "franja_unica": {"tratamiento": "Híbrido B", "n_comparaciones": 16, "min_kg_ha": -35, "max_kg_ha": 1063, "efecto_real_kg_ha": 600},
+  "limpieza": {"regla": "iqr", "total": 7773, "limpios": 6900, "motivos": {"cabecera": 0, "primeros_15m": 0, "velocidad": 0, "outlier_iqr": 0, "zona_excluida": 0, "no_numerico": 0}},
+  "advertencias": [{"codigo": "franja-pocos-puntos", "mensaje": "...", "franja": 7}],
+  "franjas": {"type": "FeatureCollection", "features": [{"properties": {"bloque": 1, "franja": 1, "tratamiento": "Híbrido A", "rinde_kg_ha": 9512, "puntos_limpios": 431, "problema": null}}]},
+  "puntos": {"type": "FeatureCollection", "features": ["puntos limpios con rinde_kg_ha, para la vista 'Por rinde'"]},
+  "detalle_tecnico": {"gl_residuales": 6, "anova": ["..."], "se_kg_ha": {"Híbrido A": 210}}
+}
+```
+- `titular.estado`: `conviene | no_paga | poca_seguridad | sin_evidencia | sin_diferencia | bloqueado`; el texto sale de la tabla del semáforo.
+- `efecto_real_kg_ha` viene solo con cosecha simulada.
+- `motivos` suma exacto `total − limpios`.
+- Los números ya vienen redondeados; el frontend formatea los miles con punto.
+
 ## API y errores (D4 DX)
 
 - Errores 4xx con formato RFC 9457: `type` estable `demeter/<codigo>`, `title`, `detail` en español, `fix`, `retry`. Cada código tiene su test.
