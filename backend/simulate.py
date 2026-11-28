@@ -23,9 +23,14 @@ def base_yield(crop):
     return C.CROP_BASE_YIELD_KG_HA.get((crop or "").strip().lower(), C.BASE_YIELD_KG_HA)
 
 
-def demo_effects(treatments, control, crop=None):
-    """Efectos verdaderos de la demo: testigo 0 y +300, +600... kg/ha en maíz, escalados por
-    cultivo (misma respuesta relativa). Solo para cosecha simulada."""
+def demo_effects(treatments, control, crop=None, declared=None):
+    """Efectos verdaderos de la cosecha simulada, en kg/ha sobre el testigo (testigo = 0).
+
+    declared: los del escenario ('efectos_demo'), escritos para que cada ejemplo tenga un resultado
+    agronómicamente verosímil; un tratamiento sin valor vale 0. Sin ellos: +300, +600... kg/ha en
+    maíz por orden de carga, escalados por cultivo (misma respuesta relativa)."""
+    if declared:
+        return {t: 0 if t == control else round(float(declared.get(t, 0))) for t in treatments}
     scale = base_yield(crop) / C.BASE_YIELD_KG_HA
     others = [t for t in treatments if t != control]
     return {control: 0, **{t: round(300 * scale * (i + 1)) for i, t in enumerate(others)}}

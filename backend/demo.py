@@ -30,7 +30,7 @@ def main(case="maiz_hibridos"):
     control = control_of(esc)
     others = [t for t in esc["tratamientos"] if t != control]
     crop = crop_of(esc)
-    effects = demo_effects(esc["tratamientos"], control, crop)
+    effects = demo_effects(esc["tratamientos"], control, crop, esc.get("efectos_demo"))
 
     design = local_from_franjas(franjas, esc["tratamientos"])
     kept, counts = clean(simulate(design, effects, seed=SEED, crop=crop), design)

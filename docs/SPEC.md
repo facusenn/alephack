@@ -23,7 +23,7 @@ Solo lo que hay que construir. El porqué y el historial están en `docs/designs
 
 **Simulador sobre el diseño real.** `backend/design.py::local_from_franjas` pasa las franjas del motor a coordenadas locales (dirección tomada de la geometría); cada franja conserva su largo útil.
 
-**Simulador** (D7, hecho en `backend/simulate.py`). Rinde base 9.000 kg/ha + efecto + gradiente suave por posición (500 kg/ha de loma a bajo + ondulación) + efecto aleatorio por franja (σ 200) + ruido por punto (σ 600). Cosecha a 6 km/h, 1 punto/s, pasadas en serpentina, con cabeceras, retraso de flujo, 2% outliers y 5% puntos lentos.
+**Simulador** (D7, hecho en `backend/simulate.py`). Rinde base 9.000 kg/ha + efecto + gradiente suave por posición (500 kg/ha de loma a bajo + ondulación) + efecto aleatorio por franja (σ 200) + ruido por punto (σ 600). Cosecha a 6 km/h, 1 punto/s, pasadas en serpentina, con cabeceras, retraso de flujo, 2% outliers y 5% puntos lentos. El efecto verdadero de cada tratamiento sale de `efectos_demo` del escenario (kg/ha sobre el testigo; cada ejemplo trae valores agronómicamente verosímiles, ver `data/sample/ensayos_ejemplo/README.md`); sin ese campo, +300, +600... kg/ha por orden de carga, escalados por cultivo.
 
 **Limpieza** (hecho en `backend/clean.py`). En orden, cada punto cuenta en un solo motivo: no numérico, cabecera, primeros 15 m de cada pasada, velocidad < 3 km/h, outliers **por franja** con regla IQR 1,5 (default) o ±2 DE. Zonas excluidas post-cosecha: se eliminan de todos los tratamientos; franjas vacías se descartan con advertencia; si un tratamiento queda con < 3 bloques, el informe se bloquea (OV7). Franja con < 100 puntos limpios: advertencia. Los conteos suman exacto al total.
 
@@ -79,7 +79,8 @@ Pedido:
     "repeticiones": 4,
     "maquinas_tratamiento": [{"nombre": "sembradora", "ancho_m": 8.4, "voleo": false, "seccion_m": null}],
     "ancho_cabezal_m": 8.4, "semilla": 20261128, "orientacion_grados": null,
-    "detalle_tratamientos": null, "monitor_rinde": true, "plan_cosecha_alternativo": false
+    "detalle_tratamientos": null, "monitor_rinde": true, "plan_cosecha_alternativo": false,
+    "efectos_demo": {"Híbrido A": 300, "Híbrido B": 600}
   }
 }
 ```
@@ -109,7 +110,7 @@ Pedido:
   "zonas_excluidas": null
 }
 ```
-`cosecha.tipo` hoy solo puede ser `simulada`, con los efectos fijos de la demo; `archivo` queda para después. `costo_extra_usd_ha` va por tratamiento, contra el testigo. `regla_outliers`: `iqr` (default) o `sd2`. `modo_semaforo`: `B` (default) o `A`. `zonas_excluidas`: FeatureCollection opcional dibujada en el Informe.
+`cosecha.tipo` hoy solo puede ser `simulada`; el efecto verdadero de cada tratamiento sale de `escenario.efectos_demo` (opcional; una clave que no es tratamiento da 422 `efectos-demo-desconocidos`); `archivo` queda para después. `costo_extra_usd_ha` va por tratamiento, contra el testigo. `regla_outliers`: `iqr` (default) o `sd2`. `modo_semaforo`: `B` (default) o `A`. `zonas_excluidas`: FeatureCollection opcional dibujada en el Informe.
 
 Respuesta 200:
 ```json

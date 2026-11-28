@@ -107,6 +107,8 @@ class Escenario(BaseModel):
     detalle_tratamientos: Optional[dict] = None
     monitor_rinde: bool = True
     plan_cosecha_alternativo: bool = False
+    # Solo para la cosecha simulada: efecto verdadero de cada tratamiento, kg/ha sobre el testigo
+    efectos_demo: Optional[dict[str, Annotated[float, Field(ge=-20000, le=20000, allow_inf_nan=False)]]] = None
 
     def for_engine(self):
         """Dict para trial_design.py: sin nulos (el motor chequea presencia de claves) y con semilla."""
@@ -220,6 +222,11 @@ def _check_analyze_input(req):
                            f"Estas claves de 'costo_extra_usd_ha' no son tratamientos (distintos del testigo): "
                            f"{', '.join(unknown)}. Un costo mal escrito se tomaría como 0.",
                            fix="Usá exactamente los nombres de 'tratamientos'.")
+    unknown_fx = sorted(set(esc.efectos_demo or {}) - set(esc.tratamientos))
+    if unknown_fx:
+        raise DemeterError(422, "efectos-demo-desconocidos", "Hay efectos simulados para tratamientos que no existen",
+                           f"Estas claves de 'efectos_demo' no son tratamientos: {', '.join(unknown_fx)}.",
+                           fix="Usá exactamente los nombres de 'tratamientos'.")
     zfeats = (req.zonas_excluidas or {}).get("features") or []
     if len(zfeats) > cfg.MAX_ZONE_FEATURES or any(
             (z.get("geometry") or {}).get("type") not in ("Polygon", "MultiPolygon") for z in zfeats):
@@ -268,7 +275,7 @@ def analyze(req: AnalyzeRequest):
                            f"Las franjas suman {total_m / 1000:.0f} km; el máximo es "
                            f"{cfg.MAX_TOTAL_STRIP_M / 1000:.0f} km.", fix="Mandá las franjas de un solo ensayo.")
     crop = crop_of(esc.model_dump())
-    effects = demo_effects(esc.tratamientos, control, crop)
+    effects = demo_effects(esc.tratamientos, control, crop, esc.efectos_demo)
     points = simulate(design_l, effects, req.cosecha.semilla, crop=crop)
     zone = None
     if zfeats:

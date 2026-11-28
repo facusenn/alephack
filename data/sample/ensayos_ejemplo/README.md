@@ -21,6 +21,18 @@ Todos usan 4 bloques, aleatorización balanceada por posición y semilla `202611
 | `maiz_densidad` | `por_ambiente` | 60k / 75k / 90k | 8,4 m | 10,8 ha | Ensayo de dosis cuya respuesta depende del ambiente; franjas largas que cruzan zonas |
 | `maiz_hibridos` | `general` | Híbrido habitual / A / B | 8,4 m | 10,5 ha | Caso simple con sembradora; útil como primer ejemplo |
 
+## Efectos de la cosecha simulada
+
+Cada `escenario.json` trae `efectos_demo`: el efecto verdadero de cada tratamiento sobre el testigo, en kg/ha, que usa la cosecha simulada. Están elegidos para que el resultado sea verosímil y para que la demo muestre los distintos estados del informe, no para predecir la respuesta real de estos productos.
+
+| Ensayo | Testigo | Efecto verdadero | Por qué | Informe esperado (cosecha semilla 1) |
+|---|---|---|---|---|
+| `maiz_hibridos` | Híbrido habitual | A +300, B +600 | Diferencias entre híbridos del 3 al 7% sobre 9.000 kg/ha | Conviene: +650 kg/ha |
+| `maiz_densidad` | 75k | 60k −400, 90k +200 | Bajar densidad pierde más de lo que gana subirla en un ambiente medio | Conviene 90k, con IC que cruza 0 |
+| `fertilizacion_p` | MAP | Nuevo P +120 | A igual P, una fuente nueva difiere poco (aporta además S y Zn) | Puede ser, con poca seguridad |
+| `maiz_nutreo_n` | Urea 135 | Urea 35 + Nutreo N −650, Urea 35 −900 | Sacar 100 kg de urea (46 kg de N) cuesta rinde; el producto (0,3 kg de N) recupera una parte | No hay evidencia de que rinda más |
+| `soja_fungicida` | Testigo | Fungicida +150 | Respuesta típica del 3 al 5% sobre 3.500 kg/ha | Puede ser, con poca seguridad |
+
 ## Ejemplo de diálogo (urea vs Nutreo N)
 
 Productor: "Pongo 135 kg de urea en maíz y quiero probar Nutreo N de UPL."

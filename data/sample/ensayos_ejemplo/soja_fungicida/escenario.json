@@ -1,2 +1,2 @@
-{"nombre": "Fungicida soja", "objetivo": "general", "tratamientos": ["Testigo", "Fungicida"],
+{"nombre": "Fungicida soja", "objetivo": "general", "tratamientos": ["Testigo", "Fungicida"], "efectos_demo": {"Fungicida": 150},
  "repeticiones": 4, "ancho_aplicacion_m": 28, "ancho_cabezal_m": 9.1, "semilla": 20261128, "orientacion_grados": null}

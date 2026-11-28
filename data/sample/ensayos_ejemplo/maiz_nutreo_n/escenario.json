@@ -2,7 +2,7 @@
   "nombre": "Urea vs Nutreo N en maíz",
   "objetivo": "fertilizacion_n",
   "cultivo": "maíz",
-  "tratamientos": ["Urea 135", "Urea 35 + Nutreo N", "Urea 35"],
+  "tratamientos": ["Urea 135", "Urea 35 + Nutreo N", "Urea 35"], "efectos_demo": {"Urea 35 + Nutreo N": -650, "Urea 35": -900},
   "testigo": "Urea 135",
   "detalle_tratamientos": {
     "Urea 135": [{"producto": "Urea", "dosis": 135, "unidad": "kg/ha", "N_pct": 46, "momento": "V4", "maquina": "fertilizadora"}],
