@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Landing de presentación. Se sirve en /landing/ (FastAPI monta frontend/ en /). Fuentes locales: funciona sin internet. -->
+<title>Demeter</title>
+<style>
+@font-face { font-family: "Archivo"; src: url("../vendor/fonts/archivo-latin-wdth-wght.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../vendor/fonts/atkinson-hyperlegible-next-latin-wght.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../vendor/fonts/jetbrains-mono-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+/* Layout: ticket de balanza + plano de mensura. Columna de 1120 px; el ticket del ensayo es el
+   protagonista del hero. Página corta: problema → cómo → por qué → asesores → demo. Una sola mirada clara. */
+:root {
+  --ground: #EEF1EC;
+  --surface: #FFFFFF;
+  --ink: #15241B;
+  --muted: #4C5A51;
+  --line: #C9D1C8;
+  --brand: #1F5C3A;
+  --brand-deep: #123A24;
+  --good: #1E7A3C;
+  --bad: #B42318;
+  --amber: #F2B233;
+  --amber-bg: #FCE9C0;
+  --on-amber: #2A1A00;
+  --display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --body: "Atkinson Hyperlegible Next", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.0625rem/1.55 var(--body); }
+h1, h2, h3 { font-family: var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.band { padding-block: clamp(56px, 7vw, 96px); }
+.band.white { background: var(--surface); }
+.band.deep { background: var(--brand-deep); color: #F1F5EF; }
+.label { font: 600 .9375rem var(--display); font-stretch: 75%; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.deep .label { color: #A8C3B0; }
+.h2 { font-weight: 800; font-stretch: 115%; font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem); line-height: 1.08; letter-spacing: -.01em; margin-top: 10px; }
+.lede { font-size: 1.1875rem; color: var(--muted); max-width: 62ch; margin-top: 16px; }
+.deep .lede { color: #C9D8CD; }
+
+/* ---------- barra superior ---------- */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: rgba(238,241,236,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--ground); }
+.top .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
+.mark { font: 800 1.375rem/1 var(--display); font-stretch: 125%; color: var(--brand); text-decoration: none; }
+.mark small { display: block; font: 400 .8125rem var(--body); color: var(--muted); margin-top: 3px; }
+.nav { display: flex; gap: 22px; margin-left: auto; }
+.nav a { text-decoration: none; font-weight: 700; font-size: .9375rem; color: var(--muted); }
+.nav a:hover { color: var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 6px;
+  font: 700 1rem var(--body); text-decoration: none; border: 1.5px solid transparent; white-space: nowrap; }
+.btn-primary { background: var(--brand); color: #fff; }
+.btn-primary:hover { background: var(--brand-deep); }
+.btn-line { border-color: var(--ink); color: var(--ink); }
+.btn-line:hover { background: var(--surface); }
+.deep .btn-primary { background: var(--amber); color: var(--on-amber); }
+.deep .btn-primary:hover { background: #FFC54D; }
+
+/* ---------- hero ---------- */
+.hero { padding-block: clamp(40px, 6vw, 80px) clamp(56px, 7vw, 96px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.hero h1 { font-weight: 800; font-stretch: 125%; font-size: clamp(2.25rem, 1.3rem + 3.6vw, 4rem); line-height: 1.02; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; color: var(--brand); }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+
+/* ticket de balanza */
+.ticket { position: relative; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 26px 28px 24px;
+  box-shadow: 0 18px 40px -24px rgba(21,36,27,.35); }
+.ticket::before, .ticket::after { content: ""; position: absolute; left: 0; right: 0; height: 10px;
+  background: radial-gradient(circle at 6px 0, transparent 5px, var(--surface) 5.5px) 0 0 / 12px 10px repeat-x; }
+.ticket::before { top: -9px; transform: rotate(180deg); }
+.ticket::after { bottom: -9px; }
+.ticket-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; border-bottom: 1.5px dashed var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+.ticket-head b { font: 800 1.0625rem var(--display); font-stretch: 110%; }
+.ticket-head span { font: 400 .8125rem var(--mono); color: var(--muted); }
+.row { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; }
+.row .lead { flex: 1; min-width: 18px; border-bottom: 2px dotted var(--muted); opacity: .45; transform: translateY(-5px); }
+.row .v { font: 700 1.0625rem var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row.bad .v { color: var(--bad); }
+.row.net { border-top: 1.5px solid var(--ink); margin-top: 6px; padding-top: 12px; }
+.row.net .k { font-weight: 700; }
+.row.net .v { font-size: 1.625rem; font-weight: 800; font-stretch: 115%; color: var(--good); }
+.row.sub .k, .row.sub .v { color: var(--muted); font-size: .9375rem; }
+.stamp { position: absolute; right: 18px; top: -26px; font: 800 1.125rem var(--display); font-stretch: 125%; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--good); border: 3px solid var(--good); outline: 1.5px solid var(--good); outline-offset: 3px; padding: 6px 14px; border-radius: 4px;
+  background: rgba(255,255,255,.9); transform: rotate(-4deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .stamp { animation: stamp .3s ease-out .8s both; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-4deg) scale(1.25); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
+}
+
+/* ---------- problema ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 40px; }
+.plat { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.plat svg { display: block; width: 100%; height: auto; background: #F7F8F5; }
+.plat figcaption { padding: 16px 20px 20px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
+.plat figcaption b { font: 800 1.125rem var(--display); }
+.plat .verdict { font: 700 1rem var(--display); }
+.plat.bad .verdict { color: var(--bad); }
+.plat.good .verdict { color: var(--good); }
+
+/* ---------- cómo funciona: tres pasos reales, en orden ---------- */
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; list-style: none; padding: 0; }
+.step { display: grid; gap: 12px; align-content: start; }
+.shot { margin: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 18px 40px -28px rgba(21,36,27,.45); }
+.shot img { display: block; width: 100%; height: auto; }
+.step h3 { display: flex; align-items: center; gap: 10px; font: 800 1.375rem var(--display); font-stretch: 110%; }
+.step-n { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; font: 800 1rem var(--display); }
+.step p { color: var(--muted); }
+
+/* ---------- por qué Demeter ---------- */
+.why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin-top: 36px; list-style: none; padding: 0; }
+.why li { padding: 22px 0; border-top: 1px solid rgba(255,255,255,.16); display: grid; gap: 6px; }
+.why b { font: 800 1.25rem var(--display); font-stretch: 110%; color: #fff; }
+.why span { color: #C9D8CD; }
+.why .fig { font: 700 1rem var(--display); color: var(--amber); font-variant-numeric: tabular-nums; }
+
+/* ---------- asesores (maquetas) ---------- */
+.adv { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; margin-top: 40px; align-items: start; }
+.mock { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 22px 50px -32px rgba(21,36,27,.45); }
+.mock-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: #F7F8F5; }
+.mock-bar b { font: 800 1rem var(--display); font-stretch: 110%; }
+.lock, .pub { font: 600 .8125rem var(--display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 4px; }
+.lock { background: var(--brand-deep); color: #F1F5EF; }
+.pub { background: #E1EDE4; color: #1F4D30; }
+.mock-body { padding: 16px; }
+.mock figcaption { padding: 10px 16px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--muted); }
+.mock-cols { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 2fr); gap: 14px; }
+.units { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; align-content: start; }
+.units li { display: grid; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.units li.on { border-color: var(--brand); background: #F3F8F4; }
+.units b { font: 700 .9375rem var(--display); }
+.units span { font-size: .8125rem; color: var(--muted); }
+.unit-head { display: grid; margin-bottom: 8px; }
+.unit-head b { font: 800 1.0625rem var(--display); }
+.unit-head span { font-size: .875rem; color: var(--muted); }
+.att-wrap { overflow-x: auto; }
+table.att { width: 100%; border-collapse: collapse; font-size: .875rem; }
+table.att th, table.att td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.att th { font: 600 .75rem var(--display); font-stretch: 75%; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.kind { font: 600 .75rem var(--display); font-stretch: 80%; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+.kind.crop { background: #E3F0DA; color: #24501F; }
+.kind.root { background: #F1E6D6; color: #5B3A16; }
+.kind.soil { background: #E0EAF5; color: #1F4A7A; }
+.mock-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.fake-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 6px; background: var(--brand); color: #fff; font: 700 .9375rem var(--body); }
+.muted-s { font-size: .8125rem; color: var(--muted); }
+.profile { display: grid; gap: 14px; }
+.who { display: grid; }
+.who b { font: 800 1.25rem var(--display); font-stretch: 110%; }
+.who span { color: var(--muted); font-size: .9375rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-size: .8125rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--brand); color: var(--brand); }
+.score { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.score .big { font: 800 2.75rem/1 var(--display); font-stretch: 115%; color: var(--brand-deep); }
+.bars { display: grid; gap: 3px; }
+.bars div { display: grid; grid-template-columns: 12px minmax(0, 1fr) 22px; gap: 8px; align-items: center; font-size: .75rem; color: var(--muted); }
+.bars i { height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--amber) var(--w), #E7EAE4 var(--w)); }
+.bars em { font-style: normal; text-align: right; }
+.score-note { grid-column: 1 / -1; font-size: .8125rem; color: var(--muted); }
+.review { display: grid; gap: 4px; }
+.review > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.review b { font: 700 .9375rem var(--display); }
+.stars { color: #C98A06; letter-spacing: 1px; }
+.review p { font-size: .9375rem; }
+.review small { font-size: .8125rem; color: var(--muted); }
+
+/* ---------- cierre ---------- */
+.close .wrap { display: grid; grid-template-columns: minmax(0, 1.4fr) auto; gap: 32px; align-items: center; }
+.close .h2 { font-stretch: 125%; margin-top: 0; }
+footer { padding-block: 28px; font-size: .875rem; color: var(--muted); }
+footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 860px) {
+  .nav { display: none; }
+  .top .btn { margin-left: auto; min-height: 44px; padding: 0 16px; }
+  .hero .wrap, .split, .steps, .why, .adv, .mock-cols, .close .wrap { grid-template-columns: minmax(0, 1fr); }
+  .hero .ticket { margin-top: 28px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#inicio">Demeter<small>Ensayos a campo</small></a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#problema">El problema</a>
+      <a href="#como">Cómo funciona</a>
+      <a href="#por-que">Por qué Demeter</a>
+      <a href="#asesores">Asesores</a>
+    </nav>
+    <a class="btn btn-primary" href="/?ejemplo=maiz_hibridos#informe">Ver la demo</a>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>¿Rindió más, o le tocó <em>el lado bueno del lote</em>?</h1>
+        <p class="lede">Demeter diseña el ensayo con tu maquinaria, sortea los bloques y, después de la cosecha, te dice cuánto rinde más, cuánto ganás y qué tan seguro es. Sin saber estadística.</p>
+        <div class="ctas">
+          <a class="btn btn-primary" href="/?ejemplo=maiz_hibridos#informe">Ver la demo en vivo</a>
+          <a class="btn btn-line" href="#como">Cómo funciona</a>
+        </div>
+      </div>
+
+      <article class="ticket num" aria-label="Resultado del ensayo de híbridos de maíz">
+        <div class="stamp" aria-hidden="true">Conviene</div>
+        <div class="ticket-head"><b>Híbridos de maíz</b><span>LOTE DEMO · 92 HA · 4 BLOQUES</span></div>
+        <div class="row bad"><span class="k">Una franja contra otra</span><span class="lead"></span><span class="v">de −35 a +1.063</span></div>
+        <div class="row net"><span class="k">Con bloques y repeticiones</span><span class="lead"></span><span class="v">+650 kg/ha</span></div>
+        <div class="row"><span class="k">Con 95% de seguridad, entre</span><span class="lead"></span><span class="v">+145 y +1.155</span></div>
+        <div class="row"><span class="k">Probabilidad de superar al testigo</span><span class="lead"></span><span class="v">99%</span></div>
+        <div class="row sub"><span class="k">Efecto real de la simulación</span><span class="lead"></span><span class="v">+600</span></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="band white" id="problema">
+    <div class="wrap">
+      <p class="label">El problema</p>
+      <h2 class="h2">Una franja demostrativa no separa el producto del lugar.</h2>
+      <p class="lede">Si el testigo cayó en la loma y el tratamiento en el bajo, la diferencia es del lote. Demeter arma bloques para que el lugar afecte a todos por igual.</p>
+
+      <div class="split">
+        <figure class="plat bad">
+          <svg viewBox="0 0 520 300" role="img" aria-label="Lote con una franja de testigo en la loma y una de tratamiento en el bajo">
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#EFE7CF"/><stop offset="1" stop-color="#A9C48B"/></linearGradient>
+              <pattern id="h1" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F1EFE6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#CFCBB9" stroke-width="2.5"/></pattern>
+            </defs>
+            <rect x="30" y="36" width="460" height="214" fill="url(#g1)" stroke="#15241B" stroke-width="2"/>
+            <rect x="92" y="52" width="38" height="182" fill="url(#h1)" stroke="#fff"/>
+            <rect x="392" y="52" width="38" height="182" fill="#3C7A36" stroke="#fff"/>
+            <text x="111" y="148" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="14" fill="#15241B">T1</text>
+            <text x="411" y="148" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="14" fill="#FFFFFF">T2</text>
+            <text x="36" y="26" font-family="Archivo" font-weight="600" font-size="14" fill="#4C5A51">LOMA · rinde menos</text>
+            <text x="484" y="26" text-anchor="end" font-family="Archivo" font-weight="600" font-size="14" fill="#4C5A51">BAJO · rinde más</text>
+            <text x="260" y="278" text-anchor="middle" font-family="Archivo" font-size="14" fill="#4C5A51">testigo en la loma · tratamiento en el bajo</text>
+          </svg>
+          <figcaption>
+            <b>Franja demostrativa</b>
+            <span>El bajo le suma rinde al tratamiento aunque no haga nada.</span>
+            <span class="verdict">Puede dar +1.063 kg/ha. No es el producto.</span>
+          </figcaption>
+        </figure>
+
+        <figure class="plat good">
+          <svg viewBox="0 0 520 300" role="img" aria-label="Lote con cuatro bloques de tres franjas vecinas, cada uno con todos los tratamientos en orden sorteado">
+            <defs>
+              <linearGradient id="g2" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#EFE7CF"/><stop offset="1" stop-color="#A9C48B"/></linearGradient>
+              <pattern id="h2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F1EFE6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#CFCBB9" stroke-width="2.5"/></pattern>
+            </defs>
+            <rect x="30" y="36" width="460" height="214" fill="url(#g2)" stroke="#15241B" stroke-width="2"/>
+            <g stroke="#fff">
+              <rect x="52" y="52" width="26" height="182" fill="url(#h2)"/><rect x="78" y="52" width="26" height="182" fill="#3C7A36"/><rect x="104" y="52" width="26" height="182" fill="#93C46E"/>
+              <rect x="164" y="52" width="26" height="182" fill="#93C46E"/><rect x="190" y="52" width="26" height="182" fill="url(#h2)"/><rect x="216" y="52" width="26" height="182" fill="#3C7A36"/>
+              <rect x="276" y="52" width="26" height="182" fill="#3C7A36"/><rect x="302" y="52" width="26" height="182" fill="#93C46E"/><rect x="328" y="52" width="26" height="182" fill="url(#h2)"/>
+              <rect x="388" y="52" width="26" height="182" fill="url(#h2)"/><rect x="414" y="52" width="26" height="182" fill="#93C46E"/><rect x="440" y="52" width="26" height="182" fill="#3C7A36"/>
+            </g>
+            <g fill="none" stroke="#15241B" stroke-width="2"><rect x="50" y="50" width="82" height="186"/><rect x="162" y="50" width="82" height="186"/><rect x="274" y="50" width="82" height="186"/><rect x="386" y="50" width="82" height="186"/></g>
+            <g font-family="Archivo" font-weight="700" font-size="13" fill="#15241B" text-anchor="middle"><text x="91" y="268">Bloque 1</text><text x="203" y="268">Bloque 2</text><text x="315" y="268">Bloque 3</text><text x="427" y="268">Bloque 4</text></g>
+            <text x="36" y="26" font-family="Archivo" font-weight="600" font-size="14" fill="#4C5A51">LOMA</text>
+            <text x="484" y="26" text-anchor="end" font-family="Archivo" font-weight="600" font-size="14" fill="#4C5A51">BAJO</text>
+          </svg>
+          <figcaption>
+            <b>Bloques de Demeter</b>
+            <span>Todos los tratamientos en franjas vecinas, en orden sorteado, en cada bloque.</span>
+            <span class="verdict">+650 kg/ha, entre +145 y +1.155. El real era +600.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="como">
+    <div class="wrap">
+      <p class="label">Cómo funciona</p>
+      <h2 class="h2">Tres pasos, con la maquinaria que ya tenés.</h2>
+      <ol class="steps">
+        <li class="step">
+          <figure class="shot"><img src="img/ensayo.jpg" alt="Pantalla Ensayo: lote demo sobre la imagen satelital y los ensayos de ejemplo" width="2732" height="1536" loading="lazy"></figure>
+          <h3><span class="step-n">1</span>Ensayo</h3>
+          <p>Cargás el lote y qué querés probar: híbrido, densidad, dosis de N o P, fungicida.</p>
+        </li>
+        <li class="step">
+          <figure class="shot"><img src="img/diseno.jpg" alt="Pantalla Diseño: franjas sobre el satélite y el esquema de los cuatro bloques" width="2732" height="1536" loading="lazy"></figure>
+          <h3><span class="step-n">2</span>Diseño</h3>
+          <p>El motor ubica los bloques, calcula el ancho de franja y sortea el orden con semilla registrada.</p>
+        </li>
+        <li class="step">
+          <figure class="shot"><img src="img/informe.jpg" alt="Pantalla Informe: sello Conviene, +650 kg/ha con su intervalo y la comparación franja única contra bloques" width="2732" height="1536" loading="lazy"></figure>
+          <h3><span class="step-n">3</span>Informe</h3>
+          <p>Con la cosecha, limpia los rindes y responde cuánto rinde más, cuánto ganás y qué tan seguro es.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band deep" id="por-que">
+    <div class="wrap">
+      <p class="label">Por qué Demeter</p>
+      <h2 class="h2">Un número en el que se puede confiar.</h2>
+      <ul class="why">
+        <li><b>Sabés qué tan seguro es.</b><span>Cada resultado viene con su intervalo de 95%, la probabilidad de superar al testigo y el margen con tus precios.</span><span class="fig">+650 kg/ha · entre +145 y +1.155 · 99%</span></li>
+        <li><b>Diseñado con tu maquinaria.</b><span>El ancho de franja sale de la máquina que aplica y del cabezal. Los bloques van donde el lote es más parejo, según el NDVI histórico.</span></li>
+        <li><b>Las reglas, a la vista.</b><span>Si faltan testigo, bloques o repeticiones, el diseño no pasa y te dice por qué. La limpieza cuenta cada punto que saca.</span><span class="fig">7.773 puntos del monitor · 873 eliminados, con motivo</span></li>
+        <li><b>Asesores de tu zona.</b><span>Cuando falta un análisis o una medición, Demeter sugiere quién lo hace cerca, con su perfil y sus reseñas.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band white" id="asesores">
+    <div class="wrap">
+      <p class="label">Para ingenieros agrónomos asesores</p>
+      <h2 class="h2">Tu cartera de campos en un lugar. Tu reputación, a la vista.</h2>
+      <p class="lede">Cuenta propia, separada de la de los productores, para ordenar las unidades que asesorás y adjuntar lo que ves a campo. Los productores que asesoraste te pueden reseñar.</p>
+
+      <div class="adv">
+        <figure class="mock">
+          <div class="mock-bar"><b>Cuenta del asesor</b><span class="lock">Privada · los productores no la ven</span></div>
+          <div class="mock-body">
+            <div class="mock-cols">
+              <ul class="units" aria-label="Unidades productivas asesoradas">
+                <li class="on"><b>La Esperanza</b><span>3 lotes · 2 ensayos</span></li>
+                <li><b>Don Aurelio</b><span>5 lotes · 1 ensayo</span></li>
+                <li><b>Santa Inés</b><span>4 lotes · 3 ensayos</span></li>
+              </ul>
+              <div>
+                <div class="unit-head"><b>La Esperanza · Lote 7</b><span>Maíz · Densidad 60k/75k/90k</span></div>
+                <div class="att-wrap">
+                  <table class="att num">
+                    <thead><tr><th scope="col">Adjunto</th><th scope="col">Fecha</th><th scope="col">Nota</th></tr></thead>
+                    <tbody>
+                      <tr><td><span class="kind crop">Foto de cultivo</span></td><td>V6 · 14/11</td><td>Bloque 2, la franja de 90k más pareja</td></tr>
+                      <tr><td><span class="kind root">Raíces</span></td><td>R1 · 02/01</td><td>Calicata a 1,2 m, sin compactación</td></tr>
+                      <tr><td><span class="kind soil">Muestreo de suelo</span></td><td>18/09</td><td>12 muestras 0–20 cm, P Bray 14 ppm</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="mock-actions"><span class="fake-btn">Adjuntar foto o muestreo</span><span class="muted-s">Queda georreferenciado en el lote</span></div>
+              </div>
+            </div>
+          </div>
+          <figcaption>Maqueta del panel privado, con datos de ejemplo.</figcaption>
+        </figure>
+
+        <figure class="mock">
+          <div class="mock-bar"><b>Perfil público</b><span class="pub">Lo ven los productores</span></div>
+          <div class="mock-body profile">
+            <div class="who"><b>Ing. Agr. Lucía Ferreyra</b><span>Marcos Juárez, Córdoba · atiende a 80 km</span></div>
+            <div class="chips"><span>Nutrición de cultivos</span><span>Ensayos a campo</span><span>Suelos</span></div>
+            <div class="score num">
+              <div class="big">4,8</div>
+              <div class="bars" aria-label="Distribución de puntajes">
+                <div><span>5</span><i style="--w:82%"></i><em>26</em></div>
+                <div><span>4</span><i style="--w:13%"></i><em>4</em></div>
+                <div><span>3</span><i style="--w:6%"></i><em>2</em></div>
+                <div><span>2</span><i style="--w:0%"></i><em>0</em></div>
+                <div><span>1</span><i style="--w:0%"></i><em>0</em></div>
+              </div>
+              <div class="score-note">32 reseñas, solo de productores que asesoró en Demeter</div>
+            </div>
+            <div class="review">
+              <div><b>Martín, productor en Inriville</b><span class="stars" aria-label="5 de 5">★★★★★</span></div>
+              <p>Armó el ensayo de densidad con nuestra sembradora. En cosecha vimos que 75k pagaba en loma y no en bajo.</p>
+              <small>Asesoró: densidad de maíz · campaña 2025/26</small>
+            </div>
+            <div class="mock-actions"><span class="fake-btn">Dejar una reseña</span><span class="muted-s">Solo si te asesoró en un ensayo</span></div>
+          </div>
+          <figcaption>Maqueta del perfil público. Asesora y reseña de ejemplo.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band deep close">
+    <div class="wrap">
+      <div>
+        <h2 class="h2">Acá el número es de verdad.</h2>
+        <p class="lede">Probalo con el lote demo: diseño, cosecha simulada e informe en menos de un minuto.</p>
+      </div>
+      <a class="btn btn-primary" href="/?ejemplo=maiz_hibridos#informe">Ver la demo en vivo</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b>Demeter</b> · Ensayos a campo</span>
+    <span>Hackatón Aleph · noviembre 2026</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -52,3 +52,7 @@ vendor/             Leaflet 1.9.4, Leaflet.draw 1.0.4 y fuentes (woff2), con sus
 - Formulario completo con chips de origen (`/trials/schema`, `/trials/...`), labores, históricos, suelo y el chat del asistente en el paso Ensayo.
 - Herramienta de zona excluida + "Recalcular" en el Informe (`zonas_excluidas` de `/analyze`).
 - Vista "Por rinde" con los puntos del monitor (`puntos` de `/analyze`); hoy pinta el promedio de cada franja.
+
+## Landing de la presentación
+
+`frontend/landing/index.html`, servida en `http://localhost:8000/landing/`. Usa las fuentes de `vendor/fonts/` y las capturas de `landing/img/`, así que funciona sin internet. Los botones "Ver la demo" abren `/?ejemplo=maiz_hibridos#informe` en la misma app. Las maquetas de la sección de asesores son solo de la landing: la app no tiene cuentas ni reseñas.
