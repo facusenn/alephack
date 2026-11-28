@@ -10,6 +10,7 @@ python -m venv .venv
 .venv/Scripts/python -m pytest backend/tests               # tests
 .venv/Scripts/python -m backend.demo                       # el motor recupera el efecto real
 .venv/Scripts/python -m backend.demo soja_fungicida        # otro de los 5 ensayos de ejemplo
+.venv/Scripts/python -m uvicorn backend.app:app --reload  # API en http://localhost:8000 (docs en /docs)
 ```
 
 La demo toma un ensayo diseñado sobre el lote demo (`data/sample/ensayos_ejemplo/`), le simula la cosecha con efectos conocidos y muestra que el análisis los encuentra. Salida esperada (resumen):

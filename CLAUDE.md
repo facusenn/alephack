@@ -17,12 +17,15 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt   # Linux/Mac: .venv/bin/python
 ```
 
+Para el asistente: copiar `.env.example` a `.env` y completar `ANTHROPIC_API_KEY` (la app lo carga al arrancar; `.env` no se sube).
+
 Toda dependencia nueva va a `requirements.txt` con versión `==` en el mismo cambio que la usa.
 
 ## Testing
 
 - Tests: `.venv/Scripts/python -m pytest backend/tests`
 - Demo del motor (verifica que recupera el efecto real): `.venv/Scripts/python -m backend.demo`
+- API: `.venv/Scripts/python -m uvicorn backend.app:app --reload` (contrato en `docs/SPEC.md`)
 - Correr siempre desde la raíz del repo (los imports usan `backend.`).
 
 ## Stack (decidido; para programar leer `docs/SPEC.md`; el porqué está en `docs/designs/informe-cosecha-hackaton.md`)
@@ -83,7 +86,17 @@ Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario so
 
 ## Modo de trabajo
 
-Todo se construye en una sola sesión, en el orden de abajo (no hay reparto por persona). Contrato entre frontend y backend: GeoJSON (EPSG:4326) en la API; el backend proyecta a UTM para medir en metros.
+Trabajan varias personas en paralelo, cada una en su rama y con su propio PR a `main`:
+
+| Quién | Área | Rama | Carpetas |
+|---|---|---|---|
+| Facu | Todo el servidor: API, ambientación y diseño (`backend/engine/`), simulador, limpieza, análisis | `plan-y-motor` | `backend/` |
+| Nico | Frontend | `frontend` (sale de `plan-y-motor` hasta que se mergee el PR #2) | `frontend/` |
+| Lucas | A confirmar | la suya | a confirmar |
+
+- **El contrato de la API vive en `docs/SPEC.md`, sección "Contrato de la API".** Es lo único que une frontend y backend. No se cambia un nombre de campo sin acordarlo, y el cambio se escribe primero en SPEC.md.
+- No editar carpetas de otro sin avisar. Si hace falta, se puede usar `/freeze <carpeta>` para no tocar lo ajeno.
+- GeoJSON en EPSG:4326 en la API; el backend proyecta a UTM para medir en metros.
 
 ## Flujo con gstack
 

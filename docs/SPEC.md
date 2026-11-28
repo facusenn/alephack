@@ -54,6 +54,111 @@ Umbrales en `backend/config.py`, marcados "a validar con agrónomo".
 - Labores: lista con tipo, fecha, máquina, ancho, dirección o línea AB, producto, dosis y geometría. Las preferencias del productor son restricciones del motor.
 - Históricos: CSV con lat/lon/rinde de un formato. 422 si faltan columnas (listándolas); advertencia si lat/lon parecen invertidas (rango de Argentina); 413 si pesa más de 50 MB.
 
+## Contrato de la API (frontend ↔ backend)
+
+Es lo único que une frontend y backend: no se cambia un nombre de campo sin avisar al otro lado. Nombres en español `snake_case`, como `escenario.json` y `propuesta.json`. Geometrías GeoJSON en EPSG:4326. Etapa sin estado (D6): el navegador guarda el escenario y la propuesta y los reenvía.
+
+**Restricción del MVP:** el motor necesita capas precalculadas por lote (zonificación, relieve, NDVI). Hoy solo existe `lote_demo`. Un lote dibujado sin capas devuelve el error `demeter/lote-sin-capas`.
+
+**Estado (28/11):** los endpoints sin estado y los de ensayos guardados (sección siguiente) están implementados en `backend/app.py` y cubiertos por `backend/tests/test_api.py`. Correr con `.venv/Scripts/python -m uvicorn backend.app:app --reload` (puerto 8000; CORS abierto para desarrollo local). Tiempos medidos: `/design` ~4,5 s (corre el motor), `/analyze` ~0,5 s. Si existe `frontend/`, la misma app lo sirve en `/`. Además de lo listado, `/analyze` devuelve `precio_grano_usd_t` (el usado; referencia por cultivo si no se manda), `contrastes[].estado` y `titular.tratamiento`. Si el escenario no trae `cultivo`, se deduce del nombre.
+
+### `GET /lotes`
+Respuesta: `[{"lote_id": "lote_demo", "nombre": "Lote demo", "ha": 92, "contorno": <Feature>, "zonas": <FeatureCollection>}]`. `zonas` sale de `zonas.geojson` (zonas y exclusiones, para pintar el mapa).
+
+### `GET /ensayos-ejemplo`
+Respuesta: `[{"id": "maiz_hibridos", "nombre": "Híbridos de maíz", "escenario": {...}}]`, los 5 de `data/sample/ensayos_ejemplo/`. Es lo que usa el botón "Cargar ejemplo".
+
+### `POST /design`
+Pedido:
+```json
+{
+  "lote_id": "lote_demo",
+  "escenario": {
+    "nombre": "Híbridos de maíz", "objetivo": "general", "cultivo": "maíz",
+    "tratamientos": ["Híbrido habitual", "Híbrido A", "Híbrido B"], "testigo": "Híbrido habitual",
+    "repeticiones": 4,
+    "maquinas_tratamiento": [{"nombre": "sembradora", "ancho_m": 8.4, "voleo": false, "seccion_m": null}],
+    "ancho_cabezal_m": 8.4, "semilla": 20261128, "orientacion_grados": null,
+    "detalle_tratamientos": null, "monitor_rinde": true, "plan_cosecha_alternativo": false
+  }
+}
+```
+`objetivo`: `general | por_ambiente | fertilizacion_p | fertilizacion_n`. En lugar de `maquinas_tratamiento` se acepta `ancho_aplicacion_m` (una sola máquina). `orientacion_grados`: null para que elija el motor, o la dirección fija del productor (grados desde el este).
+
+Respuesta 200 (también si el diseño queda bloqueado: es un resultado, no un error):
+```json
+{
+  "bloqueado": false,
+  "validacion": {"errores": [], "advertencias": [{"codigo": "sin-analisis-suelo", "mensaje": "..."}], "info": [...]},
+  "propuesta": { "...": "salida de trial_design.py tal cual (ver propuesta.json)" },
+  "franjas": {"type": "FeatureCollection", "features": [{"properties": {"bloque": 1, "franja": 1, "tratamiento": "Híbrido A"}, "geometry": {...}}]}
+}
+```
+De `propuesta` el frontend usa: `ancho_franja_m`, `pasadas_cosecha_por_franja`, `como_aplica_cada_maquina`, `orientacion_grados`, `area_ensayo_ha`, `semilla_aleatorizacion`, `bloques[].{bloque, tratamientos_en_orden, largo_neto_m, score}`, `alternativas` y `preguntas_para_el_productor`. Si `bloqueado`, `franjas` viene vacío y `validacion.errores` explica por qué. Cada ítem de `validacion` trae `codigo` estable; en las propuestas de ejemplo viejas puede venir `sin-codigo`.
+
+### `POST /analyze`
+Pedido:
+```json
+{
+  "escenario": {"...": "el mismo de /design"},
+  "franjas": {"type": "FeatureCollection", "features": ["..."]},
+  "cosecha": {"tipo": "simulada", "semilla": 1},
+  "precios": {"grano_usd_t": 180, "costo_extra_usd_ha": {"Híbrido A": 25, "Híbrido B": 40}},
+  "regla_outliers": "iqr",
+  "modo_semaforo": "B",
+  "zonas_excluidas": null
+}
+```
+`cosecha.tipo` hoy solo puede ser `simulada`, con los efectos fijos de la demo; `archivo` queda para después. `costo_extra_usd_ha` va por tratamiento, contra el testigo. `regla_outliers`: `iqr` (default) o `sd2`. `modo_semaforo`: `B` (default) o `A`. `zonas_excluidas`: FeatureCollection opcional dibujada en el Informe.
+
+Respuesta 200:
+```json
+{
+  "titular": {"estado": "conviene", "color": "verde", "texto": "Conviene: +650 kg/ha y +US$ 77/ha"},
+  "contrastes": [{
+    "tratamiento": "Híbrido B", "estimado_kg_ha": 650, "ic95_kg_ha": [145, 1155],
+    "p_supera_testigo": 0.98, "break_even_kg_ha": 222, "p_supera_break_even": 0.93,
+    "margen_usd_ha": 77, "evidencia": "evidencia fuerte"
+  }],
+  "prueba_f": {"p_valor": 0.03, "significativa": true},
+  "franja_unica": {"tratamiento": "Híbrido B", "n_comparaciones": 16, "min_kg_ha": -35, "max_kg_ha": 1063, "efecto_real_kg_ha": 600},
+  "limpieza": {"regla": "iqr", "total": 7773, "limpios": 6900, "motivos": {"cabecera": 0, "primeros_15m": 0, "velocidad": 0, "outlier_iqr": 0, "zona_excluida": 0, "no_numerico": 0}},
+  "advertencias": [{"codigo": "franja-pocos-puntos", "mensaje": "...", "franja": 7}],
+  "franjas": {"type": "FeatureCollection", "features": [{"properties": {"bloque": 1, "franja": 1, "tratamiento": "Híbrido A", "rinde_kg_ha": 9512, "puntos_limpios": 431, "problema": null}}]},
+  "puntos": {"type": "FeatureCollection", "features": ["puntos limpios con rinde_kg_ha, para la vista 'Por rinde'"]},
+  "detalle_tecnico": {"gl_residuales": 6, "anova": ["..."], "se_kg_ha": {"Híbrido A": 210}}
+}
+```
+- `titular.estado`: `conviene | no_paga | poca_seguridad | sin_evidencia | sin_diferencia | bloqueado`; el texto sale de la tabla del semáforo.
+- `efecto_real_kg_ha` viene solo con cosecha simulada.
+- `motivos` suma exacto `total − limpios`.
+- Los números ya vienen redondeados; el frontend formatea los miles con punto.
+
+### Ensayos guardados
+
+Los mismos datos que los endpoints sin estado, guardados en `data/trials/<id>/`. Ids de 32 caracteres hex. Toda respuesta de ensayo trae el `trial.json` completo más `chat`.
+
+| Endpoint | Cuerpo | Respuesta |
+|---|---|---|
+| `GET /trials/schema` | | `{"campos": <JSON Schema del escenario>, "origenes": ["user", "file", "inferred"]}`: arma el formulario |
+| `POST /trials` | `{"lote_id", "productor_id"?, "ejemplo_id"?}` | 201, ensayo. Con `ejemplo_id` los campos vienen `file`; con `productor_id`, máquinas y cabezal vienen `user` |
+| `GET /trials/{id}` | | ensayo |
+| `PATCH /trials/{id}/campos` | `{"campos": {"nombre": valor}}` | ensayo; los campos quedan `user` |
+| `POST /trials/{id}/campos/{campo}/confirmar` | | ensayo; el campo pasa de `inferred` a `user` |
+| `POST /trials/{id}/chat` | `{"mensaje"}` | `{"respuesta", "campos_actualizados"}`; 503 `asistente-no-disponible` → banda gris |
+| `POST /trials/{id}/labores` | labor (`tipo`, `fecha`, `rumbo_grados` o `linea_ab`, `direccion_fija`, ...) | 201, labor. Siembra con dirección fija = restricción del motor |
+| `POST /trials/{id}/historicos` | CSV crudo (`lat, lon, rinde`, opcional `campania`) | resumen con `advertencias` |
+| `GET /plantilla-suelo` | | la plantilla .xlsx |
+| `POST /trials/{id}/suelo` | .xlsx crudo con la plantilla | reporte: `variables` (método por variable), `resumen_por_zona`, `avisos`, `muestras` (GeoJSON de puntos) |
+| `POST /trials/{id}/design` | | igual que `POST /design`; se guarda en `diseno` con la semilla usada |
+| `POST /trials/{id}/analyze` | `cosecha`, `precios`, `regla_outliers`, `modo_semaforo`, `zonas_excluidas` (igual que `/analyze` sin escenario ni franjas) | igual que `POST /analyze`; se guarda en `informe` |
+| `GET /producers/{id}`, `PUT /producers/{id}` | `{"nombre", "maquinas", "ancho_cabezal_m", ...}` | productor |
+| `GET /experts?lat=&lon=&especialidad=` | | expertos que llegan a ese punto, por distancia |
+
+- **Suelo:** cada ensayo guarda su propio análisis en `data/trials/<id>/suelo/` y el motor lo usa en el diseño (prioridad por P Bray o nitratos según el objetivo, P Bray por bloque). Con 15 muestras o más se interpola (IDW); con menos, promedio por zona. Errores 422: `suelo-ilegible` (no es .xlsx o no tiene la hoja `Muestras`), `suelo-faltan-columnas`, `suelo-fuera-del-lote` (ninguna muestra cae en el lote), `suelo-sin-muestras`. Un error borra el suelo anterior; los avisos que no bloquean vienen en `avisos` con `codigo`.
+- **Qué invalida qué:** cargar suelo borra `diseno` e `informe`; volver a diseñar borra `informe`. `POST /trials/{id}/analyze` sin diseño válido: 409 `ensayo-sin-diseno`.
+- Para repetir el mismo sorteo, mandar la `semilla` de `propuesta.semilla_aleatorizacion` en `PATCH .../campos`.
+
 ## API y errores (D4 DX)
 
 - Errores 4xx con formato RFC 9457: `type` estable `demeter/<codigo>`, `title`, `detail` en español, `fix`, `retry`. Cada código tiene su test.

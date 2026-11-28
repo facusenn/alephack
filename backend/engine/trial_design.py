@@ -407,12 +407,10 @@ def nitrogen_checks(trial, res):
     return lim, q, n
 
 
-def main():
-    kmz, d, trial_path = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
-    trial = json.loads(trial_path.read_text(encoding="utf-8"))
-    name = trial_path.parent.name if trial_path.stem == "escenario" else trial_path.stem
-    out = d / f"diseno_{name}"
-    out.mkdir(exist_ok=True)
+def run_design(kmz, d, trial, soil_dir=None):
+    """Diseña el ensayo sin escribir archivos. Devuelve (propuesta, franjas, ctx); ctx es None si el
+    ancho es imposible, y si no trae las capas que usa la figura de main(). soil_dir: carpeta con el
+    suelo_capas.tif del ensayo (por defecto, la del lote)."""
     L, prof_r = load_layers(d / "capas_zonificacion.tif")
     px_ha = abs(prof_r["transform"].a * prof_r["transform"].e) / 1e4
     depth, low = ponding_layer(d, prof_r, L["dentro"] == 1)
@@ -421,17 +419,16 @@ def main():
     if sw is None:
         msg = {"nivel": "bloquea", "codigo": "ancho-imposible", "mensaje": f"No hay un ancho de franja menor a {CFG['max_strip_m']} m que puedan aplicar todas las máquinas del tratamiento y cosechar el cabezal.",
                "opciones": ["Usar corte por secciones en la pulverizadora", "Aplicar todos los tratamientos con la misma máquina", "Cambiar de fertilizadora"]}
-        (out / "propuesta.json").write_text(json.dumps({"ensayo": trial["nombre"], "limitaciones": [msg]}, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(msg)
-        return
+        return {"ensayo": trial["nombre"], "limitaciones": [msg]}, {"type": "FeatureCollection", "features": []}, None
     to_utm = Transformer.from_crs("EPSG:4326", prof_r["crs"], always_xy=True).transform
     to_wgs = Transformer.from_crs(prof_r["crs"], "EPSG:4326", always_xy=True).transform
     field_u = transform(to_utm, read_kmz_polygon(kmz))
     excl_u = unary_union(raster_polys(L["exclusion"] == 1, prof_r)).buffer(CFG["exclusion_buffer_m"])
     core_u = field_u.buffer(-CFG["headland_m"]).difference(excl_u)
     soil = {}
-    if (d / "suelo_capas.tif").exists():
-        with rasterio.open(d / "suelo_capas.tif") as s:
+    soil_tif = Path(soil_dir or d) / "suelo_capas.tif"
+    if soil_tif.exists():
+        with rasterio.open(soil_tif) as s:
             soil = {k: s.read(i + 1) for i, k in enumerate(s.descriptions)}
     prio = pixel_priority(L, PROFILES[trial["objetivo"]], soil)
 
@@ -458,7 +455,7 @@ def main():
         for j, st in enumerate(b["strips"]):
             feats.append({"type": "Feature", "geometry": mapping(transform(to_wgs, st)),
                           "properties": {"bloque": i, "franja": j + 1, "tratamiento": b["asignacion"][j]}})
-    (out / "franjas.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats}), encoding="utf-8")
+    franjas = {"type": "FeatureCollection", "features": feats}
 
     field_ha = field_u.area / 1e4
     excl_ha = float(((L["exclusion"] == 1) & (L["dentro"] == 1)).sum() * px_ha)
@@ -505,7 +502,24 @@ def main():
                                for t in trts},
         "limitaciones": lim, "preguntas_para_el_productor": q,
     }
+    ctx = {"L": L, "prof_r": prof_r, "prio": prio, "field_u": field_u, "excl_u": excl_u, "best": best}
+    return proposal, franjas, ctx
+
+
+def main():
+    kmz, d, trial_path = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+    trial = json.loads(trial_path.read_text(encoding="utf-8"))
+    name = trial_path.parent.name if trial_path.stem == "escenario" else trial_path.stem
+    out = d / f"diseno_{name}"
+    out.mkdir(exist_ok=True)
+    proposal, franjas, ctx = run_design(kmz, d, trial)
     (out / "propuesta.json").write_text(json.dumps(proposal, ensure_ascii=False, indent=2), encoding="utf-8")
+    if ctx is None:
+        print(proposal["limitaciones"][0])
+        return
+    (out / "franjas.geojson").write_text(json.dumps(franjas), encoding="utf-8")
+    L, prof_r, prio, field_u, excl_u, best = (ctx[k] for k in ("L", "prof_r", "prio", "field_u", "excl_u", "best"))
+    trts, lim = trial["tratamientos"], proposal["limitaciones"]
 
     fig, ax = plt.subplots(1, 2, figsize=(13, 8))
     from rasterio.plot import plotting_extent

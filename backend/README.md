@@ -127,6 +127,7 @@ Cubren ancho de franja (una máquina, pulverizadora más ancha que el cabezal, v
 - El relieve satelital a 30 m no resuelve bien lotes muy planos; los bajos detectados son orientativos. La altimetría del monitor del productor o un relevamiento lidar con drone deberían reemplazarlo cuando existan.
 - FABDEM es solo para uso no comercial; GEM-15 (CC-BY) dio más ruido en el lote demo. Hay que resolverlo antes de comercializar.
 - `yield_maps.py` y `soil_analysis.py` usan la grilla de `capas_zonificacion.tif`, así que `zoning.py` corre antes; para incorporar los rindes hay que correr `zoning.py` de nuevo.
+- Desde la API (`POST /trials/{id}/suelo`) el suelo se guarda por ensayo en `data/trials/<id>/suelo/` y `run_design(..., soil_dir=...)` lo lee de ahí; por línea de comandos va a la carpeta del lote.
 - La detección de exclusiones y grupos de manejo usa solo la campaña actual.
 - Los días de calor de ERA5-Land y NASA POWER no coinciden en valor absoluto; sirven para comparar años entre sí.
 - Licencias: FABDEM CC BY-NC-SA 4.0; GEM-15 y SoilGrids CC-BY 4.0; Sentinel-2, CHIRPS, ERA5-Land, TerraClimate y NASA POWER abiertos con atribución; Earth Engine gratuito para uso no comercial.
