@@ -29,6 +29,12 @@ Plataforma para que un productor agro diseñe, ejecute y analice ensayos a campo
 - Umbrales (CV, largo mínimo de franja, puntos mínimos) viven en un solo archivo de config, con comentario de origen. Hasta validarlos con un agrónomo: largo neto 150–200 m.
 - Todo cálculo estadístico nuevo lleva un test con un caso conocido (ej. DBCA chico con resultado calculado a mano).
 
+## Conocimiento técnico
+
+`conocimiento_tecnico/` contiene manuales de referencia y su resumen accionable. Leer el resumen correspondiente antes de implementar reglas de diseño, limpieza de rindes o análisis.
+
+- `guia_ofn_ensayos_en_franjas.md` (resumen de la guía del Iowa Soybean Association On-Farm Network). Puntos que más impactan: analizar promedios por franja, no puntos de monitor; descartar los primeros ~15 m de cada pasada por retraso de flujo; un problema detectado en un tratamiento se elimina de todos los tratamientos en esa zona; cosecha en el mismo día y con una sola cosechadora; manejo constante salvo el tratamiento.
+
 ## Carga de datos del ensayo (entra al MVP, ampliación posterior al doc)
 
 Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario son dos vistas sobre el mismo modelo, nunca dos fuentes separadas. Definir el esquema antes de que cada persona arranque.
