@@ -125,3 +125,8 @@ Trabajan varias personas en paralelo, cada una en su rama y con su propio PR a `
 4. Frontend: lote en Leaflet, formulario precargado, diseño en el mapa, informe (variante C de `docs/mockups/`).
 5. Labores, datos históricos y asistente IA sobre el mismo `Trial`.
 6. Expertos, export GeoJSON, pitch y demo grabada de respaldo.
+
+## Design System
+Read DESIGN.md before visual or UI work: it defines the fonts, colors, spacing, and
+aesthetic direction. Ask the user before departing from it. When reviewing or QA-ing
+UI, flag code that doesn't match DESIGN.md.

@@ -1,0 +1,173 @@
+{
+  "_note": "Informe de EJEMPLO para el frontend, con la forma propuesta para POST /analyze. Cosecha simulada sobre data/sample/ensayos_ejemplo/maiz_hibridos con efectos reales A +300 y B +600 kg/ha (como backend/demo.py). Lo reemplaza la respuesta real del motor.",
+  "trial": "maiz_hibridos",
+  "title": "Híbridos de maíz",
+  "crop": "maíz",
+  "control": "Híbrido habitual",
+  "unit": "kg/ha",
+  "grain_price_usd_t": 180,
+  "traffic_light": {
+    "default_mode": "B",
+    "modes": [
+      "A",
+      "B"
+    ]
+  },
+  "headline_treatment": "Híbrido B",
+  "contrasts": {
+    "Híbrido A": {
+      "estimate": 448.5,
+      "se": 75.3,
+      "ci_low": 264.3,
+      "ci_high": 632.7,
+      "df": 6,
+      "p_beats_control": 0.999,
+      "p_value": 0.001,
+      "extra_cost_usd_ha": 12,
+      "margin_usd_ha": 68.7,
+      "break_even_kg_ha": 66.7,
+      "p_beats_break_even": 0.999,
+      "status": {
+        "A": "conviene",
+        "B": "conviene"
+      }
+    },
+    "Híbrido B": {
+      "estimate": 661.8,
+      "se": 75.3,
+      "ci_low": 477.6,
+      "ci_high": 845.9,
+      "df": 6,
+      "p_beats_control": 1,
+      "p_value": 0,
+      "extra_cost_usd_ha": 25,
+      "margin_usd_ha": 94.1,
+      "break_even_kg_ha": 138.9,
+      "p_beats_break_even": 1,
+      "status": {
+        "A": "conviene",
+        "B": "conviene"
+      }
+    }
+  },
+  "f_test": {
+    "F": 40.269,
+    "df_num": 2,
+    "df_den": 6,
+    "p_value": 0
+  },
+  "single_strip": {
+    "treatment": "Híbrido B",
+    "comparisons": 16,
+    "min": -2,
+    "max": 1281
+  },
+  "true_effects": {
+    "Híbrido habitual": 0,
+    "Híbrido A": 300,
+    "Híbrido B": 600
+  },
+  "cleaning": {
+    "rule": "iqr",
+    "rule_label": "IQR 1,5 por franja",
+    "counts": {
+      "total": 7755,
+      "no_numerico": 0,
+      "cabecera": 288,
+      "primeros_15m": 108,
+      "velocidad": 369,
+      "outlier_iqr": 141,
+      "limpios": 6849
+    }
+  },
+  "strip_means": [
+    {
+      "strip": 1,
+      "block": 1,
+      "treatment": "Híbrido A",
+      "yield_kg_ha": 9991,
+      "n_points": 417
+    },
+    {
+      "strip": 2,
+      "block": 1,
+      "treatment": "Híbrido B",
+      "yield_kg_ha": 10167,
+      "n_points": 417
+    },
+    {
+      "strip": 3,
+      "block": 1,
+      "treatment": "Híbrido habitual",
+      "yield_kg_ha": 9531,
+      "n_points": 417
+    },
+    {
+      "strip": 1,
+      "block": 2,
+      "treatment": "Híbrido habitual",
+      "yield_kg_ha": 8886,
+      "n_points": 684
+    },
+    {
+      "strip": 2,
+      "block": 2,
+      "treatment": "Híbrido A",
+      "yield_kg_ha": 9539,
+      "n_points": 684
+    },
+    {
+      "strip": 3,
+      "block": 2,
+      "treatment": "Híbrido B",
+      "yield_kg_ha": 9704,
+      "n_points": 684
+    },
+    {
+      "strip": 1,
+      "block": 3,
+      "treatment": "Híbrido A",
+      "yield_kg_ha": 9432,
+      "n_points": 573
+    },
+    {
+      "strip": 2,
+      "block": 3,
+      "treatment": "Híbrido B",
+      "yield_kg_ha": 9529,
+      "n_points": 573
+    },
+    {
+      "strip": 3,
+      "block": 3,
+      "treatment": "Híbrido habitual",
+      "yield_kg_ha": 8938,
+      "n_points": 573
+    },
+    {
+      "strip": 1,
+      "block": 4,
+      "treatment": "Híbrido B",
+      "yield_kg_ha": 9697,
+      "n_points": 609
+    },
+    {
+      "strip": 2,
+      "block": 4,
+      "treatment": "Híbrido habitual",
+      "yield_kg_ha": 9095,
+      "n_points": 609
+    },
+    {
+      "strip": 3,
+      "block": 4,
+      "treatment": "Híbrido A",
+      "yield_kg_ha": 9282,
+      "n_points": 609
+    }
+  ],
+  "warnings": [],
+  "blocked": null,
+  "model": "rinde ~ C(tratamiento) + C(bloque), OLS sobre promedios por franja",
+  "seed": 20261128
+}
