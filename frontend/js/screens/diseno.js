@@ -54,7 +54,6 @@ function draw(ctx, p) {
     </div>
 
     ${alertList(errors, "errores", "Errores del diseño")}
-    ${alertList(v.advertencias ?? [], "advertencias", "Advertencias del diseño")}
 
     ${strips ? `<section aria-labelledby="h-blq">
       <h2 class="section-label" id="h-blq">Bloques</h2>
@@ -68,6 +67,11 @@ function draw(ctx, p) {
         <button type="button" class="btn btn-ghost" data-block="${b.bloque}">Ver en el mapa</button>
       </li>`;
       }).join("")}</ol>
+    </section>` : ""}
+
+    ${(v.advertencias ?? []).length ? `<section aria-labelledby="h-warn">
+      <h2 class="section-label" id="h-warn">Advertencias <span class="muted">(${v.advertencias.length})</span></h2>
+      ${alertList(v.advertencias, "advertencias", "Advertencias del diseño", true)}
     </section>` : ""}
 
     ${infoItems.length ? `<details>
@@ -178,11 +182,12 @@ function readingHint(fc) {
     : "Cada fila es un bloque, leído de norte a sur como en el mapa.";
 }
 
-function alertList(items, level, label) {
+// compact: avisos que no bloquean, más chicos y sin etiqueta (el título de la sección ya dice qué son).
+function alertList(items, level, label, compact = false) {
   if (!items.length) return "";
   const lv = LEVEL[level];
-  return `<ul class="alerts" aria-label="${label}">${items.map((l) =>
-    `<li class="alert ${lv.cls}" ${level === "errores" ? 'role="alert"' : ""}><b>${lv.label}</b>
+  return `<ul class="alerts${compact ? " compact" : ""}" aria-label="${label}">${items.map((l) =>
+    `<li class="alert ${lv.cls}" ${level === "errores" ? 'role="alert"' : ""}>${compact ? "" : `<b>${lv.label}</b>`}
       <span>${escapeHTML(l.mensaje)}${expertHTML(l.experto)}</span></li>`).join("")}</ul>`;
 }
 

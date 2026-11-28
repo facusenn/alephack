@@ -157,7 +157,7 @@ function draw(ctx, previous) {
   panel.innerHTML = `
     <div class="verdict-row">
       <p class="meta">${escapeHTML(state.scenario.nombre ?? "")} · ${escapeHTML(cap(state.scenario.cultivo ?? ""))} · ${nBlocks} bloques
-        ${warnings.length ? `· <span class="warncount">${warnings.length} ${warnings.length === 1 ? "advertencia" : "advertencias"}</span>` : ""}</p>
+        ${warnings.length ? `· <button type="button" class="warncount" data-goto-warn>${warnings.length} ${warnings.length === 1 ? "advertencia" : "advertencias"}</button>` : ""}</p>
       <div class="stamp ${st.stamp}" data-k="stamp">${st.label}</div>
     </div>
 
@@ -182,8 +182,6 @@ function draw(ctx, previous) {
       <div class="row net"><span>Con bloques y repeticiones</span><span class="lead"></span><span class="v">${kg(head.estimado_kg_ha)} ±${fmt((head.ic95_kg_ha[1] - head.ic95_kg_ha[0]) / 2)}</span></div>
       ${r.franja_unica.efecto_real_kg_ha != null ? `<div class="row truth"><span>Efecto real (simulado)</span><span class="lead"></span><span class="v">${kg(r.franja_unica.efecto_real_kg_ha)}</span></div>` : ""}
     </div>` : ""}
-
-    ${warnings.length ? `<ul class="alerts">${warnings.map((w) => `<li class="alert warn"><b>Advierte</b><span>${escapeHTML(w.mensaje)}${w.franja != null ? ` <span class="muted">(franja ${w.franja}, marcada en ámbar en el mapa)</span>` : ""}</span></li>`).join("")}</ul>` : ""}
 
     <p class="state-msg" data-recalc role="status" hidden>Recalculando…</p>
     <div data-recalc-error></div>
@@ -221,6 +219,11 @@ function draw(ctx, previous) {
       </table></div>
     </section>` : ""}
 
+    ${warnings.length ? `<section aria-labelledby="h-warn">
+      <h2 class="section-label" id="h-warn">Advertencias <span class="muted">(${warnings.length})</span></h2>
+      <ul class="alerts compact">${warnings.map((w) => `<li class="alert warn"><span>${escapeHTML(w.mensaje)}${w.franja != null ? ` <span class="muted">(franja ${w.franja}, marcada en ámbar en el mapa)</span>` : ""}</span></li>`).join("")}</ul>
+    </section>` : ""}
+
     <div>
       <details><summary>Limpieza: ${fmt(lim.total)} puntos, ${fmt(lim.total - lim.limpios)} eliminados <span class="muted">(regla ${escapeHTML(RULES[lim.regla]?.label ?? lim.regla ?? "")})</span></summary>
         <dl class="facts" style="margin-top:8px">${Object.entries(lim.motivos ?? {}).map(([k, v]) =>
@@ -235,6 +238,7 @@ function draw(ctx, previous) {
     <div class="btnrow"><button type="button" class="btn btn-secondary" data-back>Volver a Diseño</button></div>`;
 
   panel.querySelector("[data-back]").onclick = () => ctx.go("diseno");
+  panel.querySelector("[data-goto-warn]")?.addEventListener("click", () => panel.querySelector("#h-warn")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   panel.querySelectorAll("input[name=tl-mode]").forEach((i) => (i.onchange = () => { state.reportMode = i.value; recalc(ctx); }));
   panel.querySelectorAll("input[name=outlier-rule]").forEach((i) => (i.onchange = () => { state.outlierRule = i.value; recalc(ctx); }));
   panel.querySelector("[data-recalc-prices]").onclick = () => {
