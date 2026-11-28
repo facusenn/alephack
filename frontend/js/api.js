@@ -1,58 +1,72 @@
-// Fuente de datos del frontend. Hoy solo existe el "modo ejemplo", que lee los archivos de data/sample.
-// Cuando esté la API (docs/SPEC.md: POST /design, /simulate, /analyze), se agrega acá el modo "api"
-// con la misma interfaz y las pantallas no cambian.
+// Cliente de la API (contrato en docs/SPEC.md › "Contrato de la API").
+// Servido por FastAPI (uvicorn backend.app:app), la API está en el mismo origen. Abierto desde otro
+// servidor de desarrollo, se usa ?api=<url> o, por defecto, http://127.0.0.1:8000 (CORS abierto en local).
 
-const SAMPLE = "/data/sample";
+function apiBase() {
+  const param = new URLSearchParams(location.search).get("api");
+  if (param) return param.replace(/\/$/, "");
+  return location.port === "8000" || location.pathname === "/" ? "" : "http://127.0.0.1:8000";
+}
+const BASE = apiBase();
 
-// Los 5 ensayos de data/sample/ensayos_ejemplo (descripciones del README de esa carpeta).
-export const SAMPLE_TRIALS = [
-  { key: "maiz_hibridos", title: "Híbridos de maíz", blurb: "Caso simple con sembradora. Buen primer ejemplo." },
-  { key: "soja_fungicida", title: "Fungicida en soja", blurb: "La pulverizadora es más ancha que el cabezal: se cosechan las pasadas centrales." },
-  { key: "maiz_nutreo_n", title: "Urea vs Nutreo N en maíz", blurb: "Producto que dice reemplazar urea. Dos máquinas y franja de 36 m." },
-  { key: "maiz_densidad", title: "Densidad de siembra en maíz", blurb: "60k, 75k y 90k plantas: la respuesta depende del ambiente." },
-  { key: "fertilizacion_p", title: "Fertilización con fósforo", blurb: "Advierte que los tratamientos no aportan el mismo P." },
-];
+// Error de la API con el formato RFC 9457 del backend: title, detail, fix, retry.
+export class ApiError extends Error {
+  constructor(problem, status) {
+    super(problem?.detail || problem?.title || `Error ${status}`);
+    this.problem = problem ?? {};
+    this.status = status;
+    this.fix = problem?.fix ?? "";
+    this.retry = problem?.retry ?? status >= 500;
+  }
+}
 
-async function getJSON(url) {
+async function call(method, path, body) {
   let res;
   try {
-    res = await fetch(url);
+    res = await fetch(BASE + path, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
   } catch {
-    throw new Error("No se pudo conectar con el servidor.");
+    throw new ApiError({ detail: "No se pudo conectar con el motor.", fix: "Revisá que el servidor esté corriendo (uvicorn backend.app:app).", retry: true }, 0);
   }
-  if (!res.ok) throw new Error(`No se pudo leer ${url} (error ${res.status}).`);
+  if (!res.ok) {
+    let problem = null;
+    try { problem = await res.json(); } catch { /* respuesta sin JSON */ }
+    throw new ApiError(problem, res.status);
+  }
   return res.json();
 }
 
+// Descripciones cortas para la lista de ensayos de ejemplo (el nombre viene de la API).
+export const EXAMPLE_BLURBS = {
+  maiz_hibridos: "Caso simple con sembradora. Buen primer ejemplo.",
+  soja_fungicida: "La pulverizadora es más ancha que el cabezal: se cosechan las pasadas centrales.",
+  maiz_nutreo_n: "Producto que dice reemplazar urea. Dos máquinas y franja de 36 m.",
+  maiz_densidad: "60k, 75k y 90k plantas: la respuesta depende del ambiente.",
+  fertilizacion_p: "Advierte que los tratamientos no aportan el mismo P.",
+};
+
 export const api = {
-  mode: "ejemplo",
+  // [{lote_id, nombre, ha, contorno: Feature, zonas: FeatureCollection}]
+  lots: () => call("GET", "/lotes"),
 
-  loadDemoField() {
-    return getJSON(`${SAMPLE}/lote_demo/lote_demo.geojson`);
-  },
+  // [{id, nombre, escenario}]
+  examples: () => call("GET", "/ensayos-ejemplo"),
 
-  loadScenario(trialKey) {
-    return getJSON(`${SAMPLE}/ensayos_ejemplo/${trialKey}/escenario.json`);
-  },
+  // {bloqueado, validacion: {errores, advertencias, info}, propuesta, franjas}
+  design: (loteId, escenario) => call("POST", "/design", { lote_id: loteId, escenario }),
 
-  // En modo ejemplo el "diseño" es la propuesta que ya generó el motor para ese ensayo.
-  async design(trialKey) {
-    const [proposal, strips] = await Promise.all([
-      getJSON(`${SAMPLE}/ensayos_ejemplo/${trialKey}/propuesta.json`),
-      getJSON(`${SAMPLE}/ensayos_ejemplo/${trialKey}/franjas.geojson`),
-    ]);
-    return { proposal, strips };
-  },
-
-  // En modo ejemplo solo hay informe armado para estos ensayos (data/sample/informe_ejemplo/).
-  sampleReports: ["maiz_hibridos"],
-
-  // Simula la cosecha y la analiza. En modo ejemplo devuelve el informe de ejemplo, que tiene la forma
-  // propuesta para POST /analyze (contrastes = backend/analyze.contrasts() + economía y semáforo).
-  async analyze(trialKey) {
-    if (!this.sampleReports.includes(trialKey)) return null;
-    return getJSON(`${SAMPLE}/informe_ejemplo/${trialKey}.json`);
-  },
-
-  canRerandomize: false,
+  // {titular, contrastes, prueba_f, franja_unica, limpieza, advertencias, franjas, puntos, detalle_tecnico, precio_grano_usd_t}
+  analyze: ({ escenario, franjas, precios, modoSemaforo = "B", reglaOutliers = "iqr", semillaCosecha = 1, zonasExcluidas = null }) =>
+    call("POST", "/analyze", {
+      escenario,
+      franjas,
+      cosecha: { tipo: "simulada", semilla: semillaCosecha },
+      precios,
+      regla_outliers: reglaOutliers,
+      modo_semaforo: modoSemaforo,
+      zonas_excluidas: zonasExcluidas,
+    }),
 };

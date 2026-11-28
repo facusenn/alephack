@@ -1,24 +1,32 @@
 // Demeter — arranque, estado y navegación entre los 3 pasos (Ensayo → Diseño → Informe).
 /* global L */
 import { api } from "./api.js";
-import { createMap } from "./map.js";
+import { createMap, escapeHTML } from "./map.js";
+import { errorAlert } from "./ui.js";
+import { treatmentColors } from "./colors.js";
 import * as ensayo from "./screens/ensayo.js";
 import * as diseno from "./screens/diseno.js";
 import * as informe from "./screens/informe.js";
 
 const SCREENS = { ensayo, diseno, informe };
 const ORDER = ["ensayo", "diseno", "informe"];
+const DEMO_LOT = "lote_demo";
 
 const panel = document.getElementById("panel");
 const state = {
   map: null,
+  lotId: null,          // lote con capas en el motor (hoy solo "lote_demo"); null si se dibujó o subió
   field: null,          // GeoJSON FeatureCollection del lote
   fieldSource: null,    // "file" | "user" (DESIGN.md: chips de origen)
-  fieldIsDemo: false,
+  examples: null,       // [{id, nombre, escenario}] de GET /ensayos-ejemplo
   trialKey: null,
-  scenario: null,
-  design: null,         // { proposal, strips }
+  scenario: null,       // escenario (contrato de /design)
+  design: null,         // { blocked, validation, proposal, strips }
   colorInfo: null,
+  report: null,         // respuesta de /analyze
+  prices: null,         // { grano_usd_t, costo_extra_usd_ha: {tratamiento: US$/ha} }
+  reportMode: "B",
+  outlierRule: "iqr",
   screen: null,
 };
 
@@ -26,6 +34,7 @@ const ctx = {
   state, api, panel,
   go(screen) { location.hash = `#${screen}`; },
   rerender() { render(); },
+
   // Cargando: esqueleto + "Calculando…". Error: mensaje + "Reintentar" sin perder lo cargado.
   async withLoading(label, task, retry) {
     const previous = [...panel.childNodes];
@@ -37,29 +46,71 @@ const ctx = {
       return undefined;
     }
   },
+
+  async loadDemoLot() {
+    const lots = await api.lots();
+    const lot = lots.find((l) => l.lote_id === DEMO_LOT) ?? lots[0];
+    if (!lot) throw new Error("El motor no tiene ningún lote cargado.");
+    Object.assign(state, {
+      lotId: lot.lote_id, field: asFeatureCollection(lot.contorno), fieldSource: "file",
+      design: null, report: null,
+    });
+    return lot;
+  },
+
+  async loadExamples() {
+    state.examples ??= await api.examples();
+    return state.examples;
+  },
+
+  pickExample(id) {
+    const ex = state.examples?.find((e) => e.id === id);
+    if (!ex) throw new Error(`No existe el ensayo de ejemplo "${id}".`);
+    Object.assign(state, { trialKey: id, scenario: structuredClone(ex.escenario), design: null, report: null, prices: null });
+    state.colorInfo = treatmentColors(state.scenario.tratamientos, state.scenario.testigo);
+  },
+
+  // POST /design. Con `seed` se pide otro sorteo (Volver a aleatorizar).
+  async runDesign(seed) {
+    if (seed != null) state.scenario.semilla = seed;
+    const r = await api.design(state.lotId, state.scenario);
+    state.design = { blocked: r.bloqueado, validation: r.validacion ?? {}, proposal: r.propuesta ?? {}, strips: r.franjas };
+    state.report = null;
+    return state.design;
+  },
 };
+
+// El SPEC dice que /lotes devuelve `contorno` como Feature; hoy llega como FeatureCollection. Se aceptan ambos.
+function asFeatureCollection(gj) {
+  if (gj?.type === "FeatureCollection") return gj;
+  if (gj?.type === "Feature") return { type: "FeatureCollection", features: [gj] };
+  return { type: "FeatureCollection", features: [{ type: "Feature", geometry: gj, properties: {} }] };
+}
 
 function skeleton(label) {
   const div = document.createElement("div");
   div.className = "skeleton";
   div.setAttribute("role", "status");
-  div.innerHTML = `<i></i><i></i><i></i><i></i><p class="state-msg">${label}</p>`;
+  div.innerHTML = `<i></i><i></i><i></i><i></i><p class="state-msg">${escapeHTML(label)}</p>`;
   return div;
 }
 
+
 function errorBox(err, onRetry, previous) {
   const div = document.createElement("div");
-  div.innerHTML = `<ul class="alerts"><li class="alert err" role="alert"><b>Error</b><span></span></li></ul>
-    <div class="btnrow" style="margin-top:16px"><button type="button" class="btn btn-primary" data-retry>Reintentar</button>
-    <button type="button" class="btn btn-ghost" data-back>Volver</button></div>`;
-  div.querySelector("span").textContent = err?.message || "Algo falló. Reintentá.";
-  div.querySelector("[data-retry]").onclick = onRetry;
+  const canRetry = err?.retry !== false;
+  div.innerHTML = `<ul class="alerts">${errorAlert(err)}</ul>
+    <div class="btnrow" style="margin-top:16px">
+      ${canRetry ? `<button type="button" class="btn btn-primary" data-retry>Reintentar</button>` : ""}
+      <button type="button" class="btn ${canRetry ? "btn-ghost" : "btn-secondary"}" data-back>Volver</button></div>`;
+  div.querySelector("[data-retry]")?.addEventListener("click", onRetry);
   div.querySelector("[data-back]").onclick = () => panel.replaceChildren(...previous);
   return div;
 }
 
 function allowed(screen) {
-  if (screen === "diseno" || screen === "informe") return Boolean(state.design);
+  if (screen === "diseno") return Boolean(state.design);
+  if (screen === "informe") return Boolean(state.design && !state.design.blocked);
   return true;
 }
 
@@ -85,14 +136,15 @@ function render() {
   SCREENS[screen].enter(ctx);
 }
 
-// ?ejemplo=<clave>#diseno precarga lote demo + ensayo de ejemplo (para revisar pantallas y grabar la demo).
-async function preload(key) {
-  const loaded = await ctx.withLoading("Cargando el ejemplo…", async () => {
-    const [field, scenario, design] = await Promise.all([api.loadDemoField(), api.loadScenario(key), api.design(key)]);
-    Object.assign(state, { field, fieldSource: "file", fieldIsDemo: true, trialKey: key, scenario, design });
+// ?ejemplo=<id>#diseno: lote demo + ensayo de ejemplo + diseño del motor (para revisar pantallas y grabar la demo).
+async function preload(id) {
+  const ok = await ctx.withLoading("Cargando el ejemplo y calculando el diseño…", async () => {
+    await Promise.all([ctx.loadDemoLot(), ctx.loadExamples()]);
+    ctx.pickExample(id);
+    await ctx.runDesign();
     return true;
-  });
-  return Boolean(loaded);
+  }, () => preload(id).then((done) => done && render()));
+  return Boolean(ok);
 }
 
 async function boot() {
@@ -101,7 +153,6 @@ async function boot() {
     return;
   }
   state.map = createMap(document.getElementById("map"));
-  document.getElementById("mode-badge").hidden = api.mode !== "ejemplo";
   const preset = new URLSearchParams(location.search).get("ejemplo");
   if (preset && !(await preload(preset))) return;
   window.addEventListener("hashchange", render);

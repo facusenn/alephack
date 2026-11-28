@@ -248,3 +248,12 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 .table-wrap { overflow-x: auto; }
 .map-toggle button { white-space: nowrap; }
 .nowrap { white-space: nowrap; }
+
+/* ---------- experto cercano (7B) y precios del informe ---------- */
+.expert { display: block; margin-top: 6px; font-size: .9375rem; }
+.prices { display: grid; gap: var(--s-sm); }
+.price-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px var(--s-md); }
+.price-grid label { display: grid; gap: 6px; font-weight: 700; font-size: .9375rem; }
+.price-grid input { min-height: 44px; font: 400 1rem var(--body); font-variant-numeric: tabular-nums; color: var(--text);
+  background: var(--surface); border: 1px solid var(--text-muted); border-radius: var(--r-sm); padding: 0 12px; }
+.prices .btn { justify-self: start; }
