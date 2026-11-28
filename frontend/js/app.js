@@ -19,8 +19,10 @@ const state = {
   field: null,          // GeoJSON FeatureCollection del lote
   fieldSource: null,    // "file" | "user" (DESIGN.md: chips de origen)
   examples: null,       // [{id, nombre, escenario}] de GET /ensayos-ejemplo
-  trialKey: null,
-  scenario: null,       // escenario (contrato de /design)
+  schema: null,         // GET /trials/schema (campos del formulario)
+  trial: null,          // ensayo guardado: { id, campos: {k: {value, source}}, labores, historicos, suelo, chat }
+  trialKey: null,       // id del ejemplo del que salió el ensayo (si salió de uno)
+  scenario: null,       // escenario plano derivado del ensayo (mismos nombres que escenario.json)
   design: null,         // { blocked, validation, proposal, strips }
   colorInfo: null,
   report: null,         // respuesta de /analyze
@@ -63,22 +65,51 @@ const ctx = {
     return state.examples;
   },
 
-  pickExample(id) {
-    const ex = state.examples?.find((e) => e.id === id);
-    if (!ex) throw new Error(`No existe el ensayo de ejemplo "${id}".`);
-    Object.assign(state, { trialKey: id, scenario: structuredClone(ex.escenario), design: null, report: null, prices: null });
-    state.colorInfo = treatmentColors(state.scenario.tratamientos, state.scenario.testigo);
+  async loadSchema() {
+    state.schema ??= await api.schema();
+    return state.schema;
   },
 
-  // POST /design. Con `seed` se pide otro sorteo (Volver a aleatorizar).
+  // Ensayo nuevo en el servidor: vacío o con los datos de un ejemplo (campos con origen "file").
+  async startTrial(exampleId = null) {
+    const trial = await api.createTrial(state.lotId, exampleId);
+    state.trialKey = exampleId;
+    ctx.setTrial(trial);
+    return trial;
+  },
+
+  // Todo cambio del ensayo (formulario, asistente, labores) pasa por acá: deriva el escenario y los colores.
+  setTrial(trial) {
+    const prevKey = JSON.stringify([state.scenario?.tratamientos, state.scenario?.testigo]);
+    state.trial = trial;
+    state.scenario = scenarioFromTrial(trial);
+    const key = JSON.stringify([state.scenario.tratamientos, state.scenario.testigo]);
+    if (key !== prevKey || !state.colorInfo) state.colorInfo = treatmentColors(state.scenario.tratamientos ?? [], state.scenario.testigo);
+    Object.assign(state, { design: null, report: null, prices: key === prevKey ? state.prices : null });
+  },
+
+  async refreshTrial() {
+    ctx.setTrial(await api.getTrial(state.trial.id));
+    return state.trial;
+  },
+
+  // POST /trials/{id}/design. Con `seed` se pide otro sorteo (Volver a aleatorizar): la semilla queda en el ensayo.
   async runDesign(seed) {
-    if (seed != null) state.scenario.semilla = seed;
-    const r = await api.design(state.lotId, state.scenario);
+    if (seed != null) ctx.setTrial(await api.patchFields(state.trial.id, { semilla: seed }));
+    const r = await api.designTrial(state.trial.id);
     state.design = { blocked: r.bloqueado, validation: r.validacion ?? {}, proposal: r.propuesta ?? {}, strips: r.franjas };
     state.report = null;
     return state.design;
   },
 };
+
+// Igual que store.escenario_from_trial del backend: valores de los campos + dirección fija de la siembra.
+function scenarioFromTrial(trial) {
+  const esc = Object.fromEntries(Object.entries(trial.campos ?? {}).map(([k, v]) => [k, v.value]));
+  const fixed = (trial.labores ?? []).filter((l) => l.tipo === "siembra" && l.direccion_fija && l.direccion_grados != null);
+  if (fixed.length) esc.orientacion_grados = fixed.at(-1).direccion_grados;
+  return esc;
+}
 
 // El SPEC dice que /lotes devuelve `contorno` como Feature; hoy llega como FeatureCollection. Se aceptan ambos.
 function asFeatureCollection(gj) {
@@ -138,10 +169,11 @@ function render() {
 
 // ?ejemplo=<id>#diseno: lote demo + ensayo de ejemplo + diseño del motor (para revisar pantallas y grabar la demo).
 async function preload(id) {
-  const ok = await ctx.withLoading("Cargando el ejemplo y calculando el diseño…", async () => {
-    await Promise.all([ctx.loadDemoLot(), ctx.loadExamples()]);
-    ctx.pickExample(id);
-    await ctx.runDesign();
+  const toEnsayo = (location.hash || "#ensayo") === "#ensayo";
+  const ok = await ctx.withLoading(toEnsayo ? "Cargando el ejemplo…" : "Cargando el ejemplo y calculando el diseño…", async () => {
+    await Promise.all([ctx.loadDemoLot(), ctx.loadExamples(), ctx.loadSchema()]);
+    await ctx.startTrial(id);
+    if (!toEnsayo) await ctx.runDesign();
     return true;
   }, () => preload(id).then((done) => done && render()));
   return Boolean(ok);

@@ -33,12 +33,20 @@ vendor/             Leaflet 1.9.4, Leaflet.draw 1.0.4 y fuentes (woff2), con sus
 
 ## Qué endpoints usa
 
+El ensayo vive en el servidor (`/trials/{id}`): el formulario y el asistente escriben el mismo ensayo, y el diseño y el informe quedan guardados ahí.
+
 | Pantalla | Endpoint | Para qué |
 |---|---|---|
-| Ensayo | `GET /lotes`, `GET /ensayos-ejemplo` | Lote demo y ensayos para elegir |
-| Ensayo → Diseño | `POST /design` | Diseño y validación. "Volver a aleatorizar" lo repite con otra `semilla` |
-| Diseño → Informe | `POST /analyze` | Cosecha simulada + análisis. Cambiar semáforo, regla de valores raros o precios lo vuelve a llamar |
+| Ensayo | `GET /lotes`, `GET /ensayos-ejemplo`, `GET /trials/schema` | Lote demo, ejemplos y campos obligatorios |
+| Ensayo | `POST /trials` | Ensayo nuevo, vacío o desde un ejemplo (campos con origen `file`) |
+| Ensayo | `PATCH /trials/{id}/campos`, `POST .../campos/{campo}/confirmar` | Cada cambio del formulario (origen `user`); "Confirmar" pasa un sugerido a `user` |
+| Ensayo | `POST /trials/{id}/chat` | Asistente. Lo que completa queda `inferred` ("Sugerido, revisar") |
+| Ensayo | `POST /trials/{id}/labores`, `/historicos`, `/suelo`, `GET /plantilla-suelo` | Opcionales: labores, mapa de rinde CSV, análisis de suelo .xlsx |
+| Ensayo → Diseño | `POST /trials/{id}/design` | Diseño y validación. "Volver a aleatorizar" guarda otra `semilla` y lo repite |
+| Diseño → Informe | `POST /trials/{id}/analyze` | Cosecha simulada + análisis. Cambiar semáforo, regla de valores raros o precios lo vuelve a llamar |
 
+- Chips de origen: "Lo cargaste vos" (`user`), "Del archivo" (`file`), "Sugerido, revisar" (`inferred`, con borde ámbar y "Confirmar") y "Falta completar" (obligatorio vacío). "Generar diseño" se puede usar con campos sugeridos sin confirmar; el hint dice cuántos.
+- Una labor de siembra con dirección fija pasa a ser la dirección de las franjas (el motor la respeta).
 - El margen usa el costo extra por tratamiento que carga el productor en "Precios para el margen" (empieza en 0) y el precio del grano de referencia del motor, editable.
 - Un lote dibujado o subido no tiene capas en el motor: "Generar diseño" queda deshabilitado con la explicación (SPEC › restricción del MVP).
 
@@ -46,10 +54,12 @@ vendor/             Leaflet 1.9.4, Leaflet.draw 1.0.4 y fuentes (woff2), con sus
 
 - `GET /lotes` devuelve `contorno` como `FeatureCollection`; el SPEC dice `Feature`. El frontend acepta los dos.
 - Con `frontend/` presente, FastAPI monta los estáticos en `/` y `backend/tests/test_api.py::test_unknown_route_is_problem_json` falla: un `POST` a una ruta inexistente devuelve 405 en lugar del 404 `no-encontrado`. Se arregla en `backend/app.py`.
+- Sin `ANTHROPIC_API_KEY`, `POST /trials/{id}/chat` devuelve 500 en lugar del 503 `asistente-no-disponible`: la librería de Anthropic tira un `TypeError` que `backend/assistant.py` no atrapa. El frontend muestra igual la banda gris "El asistente no está disponible; seguí con el formulario".
 
 ## Pendiente
 
-- Formulario completo con chips de origen (`/trials/schema`, `/trials/...`), labores, históricos, suelo y el chat del asistente en el paso Ensayo.
+- Probar el asistente con una clave real (en esta máquina no hay `.env`).
+- Labores con línea AB dibujada en el mapa (hoy se carga el rumbo en grados).
 - Herramienta de zona excluida + "Recalcular" en el Informe (`zonas_excluidas` de `/analyze`).
 - Vista "Por rinde" con los puntos del monitor (`puntos` de `/analyze`); hoy pinta el promedio de cada franja.
 

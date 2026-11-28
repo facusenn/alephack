@@ -74,7 +74,8 @@ code, .mono { font-family: var(--mono); font-size: .9375rem; }
 .btn-ghost { background: transparent; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; padding: 0 8px; }
 .btn[disabled], .btn[aria-disabled="true"] { background: var(--line); color: var(--text-muted); border-color: transparent; cursor: not-allowed; }
 .btnrow { display: flex; flex-wrap: wrap; gap: var(--s-sm) var(--s-md); align-items: center; }
-.file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; width: 1px; height: 1px; opacity: 0; } /* dentro del botón: si no, estira el documento */
 .file-btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .actions { position: sticky; bottom: calc(-1 * var(--s-2xl)); background: var(--surface); border-top: 1px solid var(--line);
   margin: 0 calc(-1 * var(--s-xl)); padding: var(--s-md) var(--s-xl); }
@@ -263,3 +264,96 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 .alerts.compact .alert { padding: 8px 12px; font-size: .9375rem; line-height: 1.45; border-radius: var(--r-sm); }
 .alerts.compact .expert { font-size: .875rem; margin-top: 4px; }
 button.warncount { border: 0; font: inherit; font-size: .875rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- formulario del ensayo (paso 1) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.form-section { display: grid; gap: var(--s-md); }
+.field { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--r-md); margin: 0 -12px; }
+.field.is-inferred { border: 2px solid var(--verdict-amber); background: #FFFBF1; }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.field-head label, .field-label { font-weight: 700; }
+.field-chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip.missing { background: var(--alert-error-bg); color: var(--alert-error-text); }
+.help { margin: 0; font-size: .9375rem; color: var(--text-muted); }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-md); }
+.field input[type=text], .field input[type=number], .field select,
+.labor-form input, .labor-form select {
+  width: 100%; min-height: 44px; font: 400 1rem var(--body); color: var(--text); background: var(--surface);
+  border: 1px solid var(--text-muted); border-radius: var(--r-sm); padding: 0 12px; }
+.field input[type=number], .labor-form input[type=number] { font-variant-numeric: tabular-nums; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--primary); margin: 0; }
+.btn-sm { min-height: 36px; padding: 0 10px; font-size: .9375rem; }
+.trt-list, .mach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.trt-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.sw-empty { background: transparent; border-style: dashed; border-color: var(--text-muted); }
+.mach-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.mach-row > input[type=text] { flex: 1 1 100%; width: auto; }
+.inline-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.field .inline-num input { width: 88px; }
+.save-status { font-size: .9375rem; color: var(--text-muted); }
+.pulse { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: field-pulse 1.4s ease-out 2; }
+  @keyframes field-pulse { 0% { box-shadow: 0 0 0 0 rgba(242,178,51,.7); } 100% { box-shadow: 0 0 0 12px rgba(242,178,51,0); } }
+}
+.choice-btn { grid-template-columns: 1fr; text-align: left; background: var(--surface); font: inherit; color: inherit; width: 100%; }
+.choice-btn:hover { border-color: var(--primary); }
+
+/* opcionales */
+.optional { border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 var(--s-md); }
+.optional > summary { padding: 14px 0; }
+.optional-body { display: grid; gap: var(--s-lg); padding-bottom: var(--s-md); }
+.opt-block { display: grid; gap: 10px; }
+.opt-title { font: 700 1.0625rem var(--display); }
+.labor-list { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; }
+.labor-form { display: grid; gap: 10px; padding: 12px; background: var(--ground); border-radius: var(--r-md); }
+.labor-form label { display: grid; gap: 4px; font-weight: 700; font-size: .9375rem; }
+.labor-form .check { display: inline-flex; font-weight: 400; }
+.labor-form .dose { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 6px; }
+.labor-form .checks { display: grid; align-content: end; }
+.labor-form .btn { justify-self: start; }
+
+/* ---------- asistente: cajón lateral que corre el formulario (nunca tapa "Generar diseño") ---------- */
+.screen.has-drawer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 380px; }
+.drawer { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: var(--ground); border-left: 1px solid var(--line); min-height: 0; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: 12px var(--s-md); background: var(--primary); color: var(--on-primary); }
+.drawer-head h2 { font: 800 1.125rem var(--display); font-stretch: 110%; }
+.drawer-head .btn { color: var(--on-primary); }
+.drawer-note { margin: 0; padding: 8px var(--s-md); font-size: .875rem; color: var(--text-muted); border-bottom: 1px solid var(--line); }
+.drawer-off { margin: 0; padding: 10px var(--s-md); background: #DDE1DC; color: var(--text); font-weight: 700; }
+.msgs { overflow-y: auto; padding: var(--s-md); display: grid; gap: 10px; align-content: start; }
+.msg { max-width: 92%; padding: 10px 12px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+.msg p { margin: 0; }
+.msg.user { justify-self: end; background: #E1EDE4; border-color: #C3D9C9; }
+.msg small { font-size: .8125rem; color: var(--text-muted); }
+.msg .msg-note { color: var(--verdict-bad); font-weight: 700; }
+.msg.thinking { display: flex; gap: 5px; width: fit-content; padding: 14px; }
+.msg.thinking i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); opacity: .4; }
+@media (prefers-reduced-motion: no-preference) {
+  .msg.thinking i { animation: dot 1s ease-in-out infinite; }
+  .msg.thinking i:nth-child(2) { animation-delay: .15s; }
+  .msg.thinking i:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 50% { opacity: 1; transform: translateY(-3px); } }
+}
+.drawer-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px var(--s-md); border-top: 1px solid var(--line); background: var(--surface); }
+.drawer-form textarea { font: 400 1rem var(--body); color: var(--text); border: 1px solid var(--text-muted); border-radius: var(--r-sm); padding: 8px 10px; resize: vertical; min-height: 44px; }
+
+@media (max-width: 1200px) {
+  .screen.has-drawer { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) 340px; }
+}
+@media (max-width: 900px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .trt-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .trt-row .btn { grid-column: 2 / -1; justify-self: start; }
+  .screen.has-drawer { grid-template-columns: minmax(0, 1fr); }
+  .drawer { position: fixed; inset: auto 0 0 0; height: 75vh; z-index: 1500; border-left: 0; border-top: 2px solid var(--primary);
+    box-shadow: 0 -10px 30px rgba(21,36,27,.25); padding-bottom: env(safe-area-inset-bottom, 0px); }
+}
+
+/* El cajón es una columna: la lista de mensajes toma el alto que sobra (la banda gris no siempre está). */
+.drawer { display: flex; flex-direction: column; }
+.drawer .msgs { flex: 1 1 auto; min-height: 0; }
+.drawer-form textarea { max-height: 160px; }
+/* En escritorio la app ocupa la pantalla justa: el documento no scrollea (scrollea el panel). */
+@media (min-width: 901px) { html, body { overflow: hidden; } }

@@ -45,6 +45,12 @@ const CLEAN_LABELS = {
 let mapToggle = null;
 
 // ---------- pedido a /analyze ----------
+// Con ensayo guardado se analiza en el servidor (queda en el ensayo); si no, con el pedido sin estado.
+function runAnalyze(api, state) {
+  const req = analyzeRequest(state);
+  return state.trial ? api.analyzeTrial(state.trial.id, req) : api.analyze(req);
+}
+
 function analyzeRequest(state) {
   const precios = { costo_extra_usd_ha: state.prices.costo_extra_usd_ha };
   if (state.prices.grano_usd_t) precios.grano_usd_t = state.prices.grano_usd_t;
@@ -66,7 +72,7 @@ export async function enter(ctx) {
   state.mapColoring ??= params.get("color") === "rinde" ? "yield" : "treatment";
   initPrices(state);
   if (!state.report) {
-    const report = await ctx.withLoading("Simulando la cosecha y analizando…", () => api.analyze(analyzeRequest(state)), () => enter(ctx));
+    const report = await ctx.withLoading("Simulando la cosecha y analizando…", () => runAnalyze(api, state), () => enter(ctx));
     if (!report) return; // el error ya se muestra con "Reintentar"
     acceptReport(state, report);
   }
@@ -93,7 +99,7 @@ async function recalc(ctx) {
   errBox.innerHTML = "";
   panel.querySelectorAll(".recalc-input").forEach((i) => (i.disabled = true));
   try {
-    acceptReport(state, await api.analyze(analyzeRequest(state)));
+    acceptReport(state, await runAnalyze(api, state));
   } catch (err) {
     status.hidden = true;
     panel.querySelectorAll(".recalc-input").forEach((i) => (i.disabled = false));
