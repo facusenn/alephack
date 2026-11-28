@@ -10,7 +10,22 @@ Plataforma para que un productor agro diseñe, ejecute y analice ensayos a campo
 - **Pragmatismo para el usuario:** pocas preguntas, defaults razonables, todo lo avanzado opcional.
 - Navegación web: siempre `/browse` de gstack. Nunca `mcp__claude-in-chrome__*`.
 
-## Stack (decidido; plan en `docs/designs/informe-cosecha-hackaton.md`, leerlo antes de programar)
+## Setup
+
+```bash
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt   # Linux/Mac: .venv/bin/python
+```
+
+Toda dependencia nueva va a `requirements.txt` con versión `==` en el mismo cambio que la usa.
+
+## Testing
+
+- Tests: `.venv/Scripts/python -m pytest backend/tests`
+- Demo del motor (verifica que recupera el efecto real): `.venv/Scripts/python -m backend.demo`
+- Correr siempre desde la raíz del repo (los imports usan `backend.`).
+
+## Stack (decidido; para programar leer `docs/SPEC.md`; el porqué está en `docs/designs/informe-cosecha-hackaton.md`)
 
 - `backend/` — Python FastAPI; sirve también el frontend. geopandas/shapely/pyproj para geometría (proyección UTM desde el centroide del lote), statsmodels OLS `rinde ~ C(tratamiento) + C(bloque)` sobre promedios por franja con IC t.
 - `frontend/` — una página HTML + JS vanilla con Leaflet + Leaflet.draw, sin build.

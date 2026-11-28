@@ -1,5 +1,18 @@
-numpy
-pandas
-scipy
-statsmodels
-pytest
+# Motor de análisis (simulador, limpieza, OLS)
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+statsmodels==0.15.0
+shapely==2.2.0
+pyproj==3.8.0
+# Motor de ambientación y diseño (backend/engine)
+earthengine-api==1.7.53
+planetary-computer==1.0.0
+pystac-client==0.9.1
+rasterio==1.5.2
+scikit-learn==1.9.1
+matplotlib==3.11.2
+openpyxl==3.1.5
+requests==2.34.2
+# Tests
+pytest==9.2.0
