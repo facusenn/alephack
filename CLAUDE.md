@@ -19,11 +19,12 @@ Plataforma para que un productor agro diseñe, ejecute y analice ensayos a campo
 
 ## Reglas de dominio (no negociables, son el diferencial)
 
-**Bloquean el diseño** (doc §6.2): ≥2 tratamientos incluyendo testigo · ≥3 bloques · ≥3 repeticiones · aleatorización dentro de bloque con semilla registrada · ancho de franja compatible con máquina de aplicación y cabezal (múltiplo común) · el ensayo entra en el lote descontando cabeceras y exclusiones · cosecha con monitor georreferenciado o plan alternativo.
+**Bloquean el diseño** (doc §6.2): ≥2 tratamientos incluyendo testigo · ≥3 bloques · ≥3 repeticiones · aleatorización dentro de bloque, balanceada por posición y con semilla registrada · ancho de franja compatible con la máquina que aplica el tratamiento y con el cabezal · el ensayo entra en el lote descontando cabeceras y exclusiones · cosecha con monitor georreferenciado o plan alternativo.
 
 **Advierten, no bloquean** (doc §6.3): sin análisis de suelo · sin ambientación/rindes (bloqueo "a ciegas") · CV alto dentro de bloques · bloques que cruzan ambientes · <4 repeticiones · franjas cortas / pocos puntos tras limpieza · as-applied faltante o distinto · diferencia esperada < DMD · autocorrelación espacial en residuos.
 
 - Diseño por defecto: DBCA. Franjas siguen la dirección de trabajo; bloques perpendiculares al gradiente de heterogeneidad.
+- Aleatorización balanceada: cada tratamiento ocupa cada posición dentro del bloque (izquierda, centro, derecha) un número parejo de veces entre bloques; se sortea qué bloque recibe cada orden. Evita que una tendencia lateral del lote favorezca siempre al mismo tratamiento (con 2 tratamientos y 4 bloques, una aleatorización libre deja el mismo orden en los 4 bloques 1 de cada 8 veces).
 - Limpieza de rindes (doc §7.1): recorte a franjas, filtros de máquina, outliers globales y locales, corrección a humedad comercial, **y siempre reportar cuántos puntos se eliminaron y por qué**.
 - Resultados siempre con IC, probabilidad de superar al testigo y margen económico (precio de grano y costo de insumo del usuario).
 - Umbrales (CV, largo mínimo de franja, puntos mínimos) viven en un solo archivo de config, con comentario de origen. Hasta validarlos con un agrónomo: largo neto 150–200 m.
@@ -53,12 +54,17 @@ Un solo modelo de datos por ensayo (`Trial`). El asistente AI y el formulario so
 **Registro del manejo en la zona de ensayo** (prioridad alta)
 - El manejo se modela como una lista de labores: tipo (siembra, fertilización, aplicación foliar, cosecha, etc.), fecha, máquina, ancho de labor, dirección o línea AB, producto, dosis y geometría.
 - Las preferencias del productor son restricciones del motor, no sugerencias. Ej.: dirección de siembra fija por vientos. Si la restricción choca con la orientación óptima respecto al gradiente, el motor la respeta, reacomoda bloques y emite advertencia.
-- El ancho de franja debe ser compatible con **todas** las máquinas que pasan por el ensayo (sembradora, pulverizadora, fertilizadora, cabezal). Si el múltiplo común no entra en el lote, advertir y proponer alternativas.
+- El ancho de franja lo definen la máquina que aplica el tratamiento y el cabezal de cosecha. Las labores uniformes sobre todo el ensayo (ej. una pulverización igual para todos) no condicionan el ancho. Franja = múltiplo del ancho de aplicación que contenga al menos una pasada completa de cabezal; si no es múltiplo exacto, se cosechan pasadas centradas y se descarta el margen lateral. Si la franja resultante no entra en el lote, advertir y proponer alternativas.
 - El manejo planificado se compara contra el as-applied cuando esté disponible.
 
 **Datos históricos del productor**
 - Opcionales. Si existen, se usan para estimar heterogeneidad, dirección del gradiente y ubicación del ensayo, y para prellenar el formulario (cultivos previos, manejo habitual).
 - MVP: mapas de rinde históricos en shapefile o CSV con lat/lon de un solo formato de monitor. Detección de ensayos ocultos sigue fuera de alcance.
+- Jerarquía de fuentes de productividad por campaña: mapa de rinde limpio si existe; si no, NDVI satelital de esa campaña. El sistema informa qué fuente usó en cada campaña.
+
+**Análisis de suelo**
+- Se cargan con un template de Excel que provee la plataforma. Cada muestra lleva latitud y longitud (obligatorias), profundidad, fecha y laboratorio. Se validan: punto dentro del lote, rangos posibles por variable, duplicados.
+- Con pocas muestras se resumen por zona; con suficientes se interpolan. Zonas sin muestras generan advertencia.
 
 ## Modo de trabajo
 
