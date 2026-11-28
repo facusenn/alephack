@@ -10,7 +10,7 @@ from pathlib import Path
 from backend.analyze import contrasts, single_strip_pairs, strip_means
 from backend.clean import clean
 from backend.design import local_from_franjas
-from backend.simulate import simulate
+from backend.simulate import crop_of, demo_effects, simulate
 from backend.validate import control_of
 
 EXAMPLES = Path(__file__).parents[1] / "data/sample/ensayos_ejemplo"
@@ -29,10 +29,11 @@ def main(case="maiz_hibridos"):
     franjas = json.loads((folder / "franjas.geojson").read_text(encoding="utf-8"))
     control = control_of(esc)
     others = [t for t in esc["tratamientos"] if t != control]
-    effects = {control: 0, **{t: 300 * (i + 1) for i, t in enumerate(others)}}  # efectos de la demo
+    crop = crop_of(esc)
+    effects = demo_effects(esc["tratamientos"], control, crop)
 
     design = local_from_franjas(franjas, esc["tratamientos"])
-    kept, counts = clean(simulate(design, effects, seed=SEED), design)
+    kept, counts = clean(simulate(design, effects, seed=SEED, crop=crop), design)
     means = strip_means(kept)
     print(f"{esc['nombre']} en el lote demo: {len(design['strips'])} franjas de "
           f"{design['strip_width_m']:.1f} m en {design['reps']} bloques.")

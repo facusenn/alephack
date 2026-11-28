@@ -25,6 +25,9 @@ def check_scenario(escenario):
     if len(trts) < 2:
         out.append(_item("bloquea", "tratamientos-insuficientes",
                          "Hacen falta al menos 2 tratamientos para comparar."))
+    if len({t.strip().lower() for t in trts}) != len(trts):
+        out.append(_item("bloquea", "tratamientos-repetidos",
+                         "Hay tratamientos con el mismo nombre; cada uno tiene que ser distinto."))
     if control_of(escenario) is None:
         out.append(_item("bloquea", "falta-testigo",
                          "Elegí cuál de los tratamientos es el testigo (tu práctica habitual)."))

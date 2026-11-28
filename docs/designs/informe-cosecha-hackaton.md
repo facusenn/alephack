@@ -609,11 +609,11 @@ Orden de ejecución (D6): T1 → T3 → T4 → T5 → T6 → T7 (mínimo) → vi
   - Surfaced by: D4, D5, Calidad 3, 4
   - Files: backend/clean.py, backend/tests/test_clean.py
   - Verify: `pytest backend/tests/test_clean.py`
-- [ ] **T5 (P1, human: ~3h / CC: ~20min)** — engine — analyze.py: OLS DBCA, IC t, P, margen, break-even, semáforo, textos OFN, franja única
+- [x] **T5 (P1, human: ~3h / CC: ~20min)** — engine — analyze.py: OLS DBCA, IC t, P, margen, break-even, semáforo, textos OFN, franja única
   - Surfaced by: design doc Estadística; D5
   - Files: backend/analyze.py, backend/tests/test_analyze.py
   - Verify: `pytest backend/tests/test_analyze.py` (incluye DBCA chico calculado a mano)
-- [ ] **T6 (P1, human: ~2h / CC: ~15min)** — api — app.py: endpoints, validación de entradas (Calidad 2), estáticos
+- [x] **T6 (P1, human: ~2h / CC: ~15min)** — api — app.py: endpoints, validación de entradas (Calidad 2), estáticos
   - Surfaced by: Arquitectura diagrama; Calidad 2
   - Files: backend/app.py, backend/tests/test_api.py
   - Verify: `pytest backend/tests/test_api.py`
@@ -853,7 +853,7 @@ T+0:00 doc de 700+ líneas → D3 · T+0:40 sin comando de tests → D2 · T+1:0
   - Surfaced by: D3
   - Files: docs/SPEC.md, CLAUDE.md
   - Verify: cada decisión vigente (D4 eng, D7, 1A–7B, D4 DX) aparece una vez
-- [ ] **X-T4 (P1, human: ~1h / CC: ~10min)** — api — errores RFC 9457 y manejador de 500 con id y log (junto con T6)
+- [x] **X-T4 (P1, human: ~1h / CC: ~10min)** — api — errores RFC 9457 y manejador de 500 con id y log (junto con T6)
   - Surfaced by: Pasada 3, D4
   - Files: backend/app.py, backend/errors.py, backend/tests/test_api.py, .gitignore
   - Verify: tests por código de error y por 500 con id
