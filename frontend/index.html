@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demeter · Ensayos a campo</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/leaflet-draw/leaflet.draw.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+  <header class="topbar">
+    <div class="wordmark">Demeter<small>Ensayos a campo</small></div>
+    <nav aria-label="Pasos del ensayo">
+      <ol class="stepper">
+        <li><a href="#ensayo" data-step="ensayo"><b>1</b><span>Ensayo</span></a></li>
+        <li><a href="#diseno" data-step="diseno"><b>2</b><span>Diseño</span></a></li>
+        <li><a href="#informe" data-step="informe"><b>3</b><span>Informe</span></a></li>
+      </ol>
+    </nav>
+    <p class="mode-badge" id="mode-badge" hidden>Modo ejemplo: datos de <code>data/sample</code>, sin motor</p>
+  </header>
+
+  <main id="main" class="screen">
+    <section class="map-pane" aria-label="Mapa del lote">
+      <div id="map" class="map"></div>
+      <div class="map-empty" id="map-empty" hidden>
+        <div class="map-empty-card">
+          <p>Dibujá el lote o subí un GeoJSON</p>
+          <div class="btnrow">
+            <button type="button" class="btn btn-primary" id="load-demo">Cargar ejemplo (lote demo)</button>
+            <label class="btn btn-secondary file-btn">Subir GeoJSON<input type="file" id="upload-geojson" accept=".geojson,.json,application/geo+json"></label>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </main>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/leaflet-draw/leaflet.draw.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
