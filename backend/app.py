@@ -9,10 +9,12 @@ from pathlib import Path
 from typing import Annotated, Literal, Optional
 
 import io
+import zipfile
 
 import pandas as pd
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import rasterio
@@ -33,7 +35,9 @@ from backend.validate import check_scenario, control_of, validate
 ROOT = Path(__file__).parents[1]
 SAMPLE = ROOT / "data/sample"
 EXAMPLES = SAMPLE / "ensayos_ejemplo"
+SOIL_TEMPLATE = ROOT / "data/templates/plantilla_analisis_suelo.xlsx"
 sys.path.insert(0, str(ROOT / "backend/engine"))  # los módulos del motor se importan entre sí por nombre
+import soil_analysis  # noqa: E402
 import trial_design  # noqa: E402
 
 MAX_POINTS_OUT = 3000  # puntos de rinde devueltos para la vista 'Por rinde' (muestra pareja)
@@ -217,22 +221,26 @@ def _check_analyze_input(req):
 
 @app.post("/design")
 def design(req: DesignRequest):
+    return _design(req.lote_id, req.escenario)
+
+
+def _design(lote_id, escenario, soil_dir=None):
     lotes_ok = _lotes()
-    if req.lote_id not in lotes_ok:
+    if lote_id not in lotes_ok:
         raise DemeterError(404, "lote-sin-capas", "Ese lote no tiene capas preparadas",
-                           f"El lote '{req.lote_id}' no tiene la ambientación calculada; "
+                           f"El lote '{lote_id}' no tiene la ambientación calculada; "
                            f"hoy solo hay: {', '.join(lotes_ok) or 'ninguno'}.",
                            fix="Usá lote_id 'lote_demo' (GET /lotes lista los disponibles).")
-    esc = req.escenario.for_engine()
+    esc = escenario.for_engine()
     empty = {"type": "FeatureCollection", "features": []}
     if any(i["nivel"] == "bloquea" for i in check_scenario(esc)):
         return {"bloqueado": True, "validacion": validate(esc), "propuesta": None, "franjas": empty}
-    _machines_or_error(req.escenario)
-    folder, kmz = lotes_ok[req.lote_id]
+    _machines_or_error(escenario)
+    folder, kmz = lotes_ok[lote_id]
     with rasterio.Env():  # un solo entorno GDAL para las ~1.400 máscaras del motor (~0,5 s menos)
-        propuesta, franjas, _ = trial_design.run_design(kmz, folder, esc)
+        propuesta, franjas, _ = trial_design.run_design(kmz, folder, esc, soil_dir=soil_dir)
     v = validate(esc, propuesta)
-    lat, lon = _lote_center(folder, req.lote_id)
+    lat, lon = _lote_center(folder, lote_id)
     experts.attach_to_warnings(v["advertencias"] + v["info"], lat, lon)
     bloqueado = bool(v["errores"])
     return {"bloqueado": bloqueado, "validacion": v, "propuesta": propuesta,
@@ -352,6 +360,12 @@ def _trial_or_404(trial_id):
 
 def _with_chat(trial):
     return {**trial, "chat": store.read_chat(trial["id"])}
+
+
+@app.get("/trials/schema")
+def trial_schema():
+    """Campos del ensayo para armar el formulario (mismos nombres que escenario.json)."""
+    return {"campos": Escenario.model_json_schema(), "origenes": list(store.SOURCES)}
 
 
 @app.post("/trials", status_code=201)
@@ -486,7 +500,79 @@ def design_trial(trial_id: str):
         raise DemeterError(422, "ensayo-incompleto", "Faltan datos del ensayo",
                            f"Faltan o están mal estos campos: {', '.join(campos)}.",
                            fix="Completalos en el formulario o con el asistente.")
-    return design(DesignRequest(lote_id=trial["lote_id"], escenario=esc))
+    if esc.semilla is None:  # la semilla queda registrada para poder reproducir el sorteo
+        esc.semilla = random.randint(1, 2**31 - 1)
+    soil_dir = store.trial_file(trial_id, "suelo") if trial.get("suelo") else None
+    out = _design(trial["lote_id"], esc, soil_dir)
+    store.set_section(trial_id, "diseno", {"escenario": esc.model_dump(exclude_none=True), **out},
+                      clear=("informe",))
+    return out
+
+
+class TrialAnalyzeRequest(BaseModel):
+    cosecha: Cosecha = Cosecha()
+    precios: Precios = Precios()
+    regla_outliers: Literal["iqr", "sd2"] = "iqr"
+    modo_semaforo: Literal["A", "B"] = "B"
+    zonas_excluidas: Optional[dict] = None
+
+
+@app.post("/trials/{trial_id}/analyze")
+def analyze_trial(trial_id: str, req: TrialAnalyzeRequest):
+    """Analiza el último diseño guardado del ensayo y guarda el informe."""
+    trial = _trial_or_404(trial_id)
+    diseno = trial.get("diseno")
+    if not diseno or diseno.get("bloqueado"):
+        raise DemeterError(409, "ensayo-sin-diseno", "El ensayo no tiene un diseño válido",
+                           "Todavía no hay un diseño sin errores para analizar.",
+                           fix="Generá el diseño con POST /trials/{id}/design y resolvé los errores.")
+    out = analyze(AnalyzeRequest(escenario=Escenario.model_validate(diseno["escenario"]),
+                                 franjas=diseno["franjas"], **req.model_dump()))
+    store.set_section(trial_id, "informe", {"pedido": req.model_dump(), "resultado": out})
+    return out
+
+
+@app.get("/plantilla-suelo")
+def soil_template():
+    return FileResponse(SOIL_TEMPLATE, filename="plantilla_analisis_suelo.xlsx",
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+SOIL_OUTPUTS = ("suelo_capas.tif", "suelo_muestras.geojson", "suelo_reporte.json")
+
+
+@app.post("/trials/{trial_id}/suelo")
+async def upload_soil(trial_id: str, request: Request):
+    """Análisis de suelo con la plantilla de Excel (GET /plantilla-suelo). Cuerpo = el .xlsx."""
+    trial = _trial_or_404(trial_id)
+    body = await request.body()
+    if not body.startswith(b"PK"):  # todo .xlsx es un zip
+        raise DemeterError(422, "suelo-ilegible", "No se pudo leer el análisis de suelo",
+                           "El archivo no es un Excel .xlsx.", fix="Usá la plantilla de GET /plantilla-suelo.")
+    folder, kmz = _lotes()[trial["lote_id"]]
+    out_dir = store.trial_file(trial_id, "suelo")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for f in SOIL_OUTPUTS:  # que no quede nada de una carga anterior
+        (out_dir / f).unlink(missing_ok=True)
+    xlsx = out_dir / "analisis.xlsx"
+    xlsx.write_bytes(body)
+    try:
+        reporte = soil_analysis.load(kmz, xlsx, folder, out=out_dir)
+    except (ValueError, KeyError, zipfile.BadZipFile) as e:
+        store.set_section(trial_id, "suelo", None, clear=("diseno", "informe"))
+        raise DemeterError(422, "suelo-ilegible", "No se pudo leer el análisis de suelo",
+                           f"La planilla no tiene la hoja 'Muestras' con el formato de la plantilla ({e}).",
+                           fix="Usá la plantilla de GET /plantilla-suelo sin cambiar los encabezados.")
+    bloquea = [i for i in reporte["avisos"] if i["nivel"] == "bloquea"]
+    if bloquea:
+        store.set_section(trial_id, "suelo", None, clear=("diseno", "informe"))
+        raise DemeterError(422, bloquea[0]["codigo"], "El análisis de suelo no se puede usar",
+                           " ".join(i["mensaje"] for i in bloquea),
+                           fix="Corregí la planilla: columnas de la plantilla y coordenadas dentro del lote.")
+    muestras = json.loads((out_dir / "suelo_muestras.geojson").read_text(encoding="utf-8"))
+    resumen = {**json.loads(json.dumps(reporte, default=float)), "muestras": muestras}
+    store.set_section(trial_id, "suelo", resumen, clear=("diseno", "informe"))
+    return resumen
 
 
 @app.post("/trials/{trial_id}/chat")

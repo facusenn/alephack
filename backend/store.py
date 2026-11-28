@@ -114,6 +114,20 @@ def set_historicos(trial_id, csv_text, resumen):
     return _update(trial_id, lambda t: t.__setitem__("historicos", resumen))
 
 
+def trial_file(trial_id, *parts):
+    """Ruta dentro de la carpeta del ensayo (suelo, diseño), validando el id."""
+    return trial_dir(trial_id).joinpath(*parts)
+
+
+def set_section(trial_id, key, value, clear=()):
+    """Guarda un resultado (suelo, diseno, informe) y borra los que quedaron viejos."""
+    def apply(t):
+        t[key] = value
+        for k in clear:
+            t.pop(k, None)
+    return _update(trial_id, apply)
+
+
 def escenario_from_trial(trial):
     """Escenario plano (formato escenario.json) con los valores de los campos y las labores.
     Una siembra con dirección fija es una restricción del motor (CLAUDE.md, registro del manejo)."""
