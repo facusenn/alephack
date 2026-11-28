@@ -12,6 +12,7 @@ import io
 import zipfile
 
 import pandas as pd
+from dotenv import load_dotenv
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -39,6 +40,15 @@ SOIL_TEMPLATE = ROOT / "data/templates/plantilla_analisis_suelo.xlsx"
 sys.path.insert(0, str(ROOT / "backend/engine"))  # los módulos del motor se importan entre sí por nombre
 import soil_analysis  # noqa: E402
 import trial_design  # noqa: E402
+
+
+
+def load_env(path=ROOT / ".env"):
+    """Carga el .env de la raíz (ANTHROPIC_API_KEY). Una variable ya definida en el entorno gana."""
+    return load_dotenv(path, override=False)
+
+
+load_env()
 
 MAX_POINTS_OUT = 3000  # puntos de rinde devueltos para la vista 'Por rinde' (muestra pareja)
 

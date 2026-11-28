@@ -1,4 +1,5 @@
 import json
+import os
 from types import SimpleNamespace
 
 import anthropic
@@ -227,3 +228,16 @@ def test_chat_unavailable_falls_back_to_form(monkeypatch, fake, retry):
 def test_chat_unknown_trial_and_empty_message():
     _problem(client.post("/trials/" + "c" * 32 + "/chat", json={"mensaje": "hola"}), 404, "ensayo-no-encontrado")
     _problem(client.post(f"/trials/{_new()['id']}/chat", json={"mensaje": ""}), 422, "pedido-invalido")
+
+
+# ---------- .env ----------
+
+def test_env_file_loads_api_key_without_overriding_environment(monkeypatch, tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("ANTHROPIC_API_KEY=desde-archivo\nDEMETER_PRUEBA=1\n", encoding="utf-8")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("DEMETER_PRUEBA", "del-entorno")
+    assert api.load_env(env)
+    assert os.environ["ANTHROPIC_API_KEY"] == "desde-archivo"
+    assert os.environ["DEMETER_PRUEBA"] == "del-entorno"  # el entorno gana sobre el archivo
+    assert not api.load_env(tmp_path / "no-existe.env")  # sin .env la app arranca igual

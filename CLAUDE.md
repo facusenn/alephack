@@ -17,6 +17,8 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt   # Linux/Mac: .venv/bin/python
 ```
 
+Para el asistente: copiar `.env.example` a `.env` y completar `ANTHROPIC_API_KEY` (la app lo carga al arrancar; `.env` no se sube).
+
 Toda dependencia nueva va a `requirements.txt` con versión `==` en el mismo cambio que la usa.
 
 ## Testing
