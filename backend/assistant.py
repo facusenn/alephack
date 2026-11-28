@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from backend import store
 
-MODEL = "claude-opus-5-5"
+MODEL = "claude-haiku-5-5"  # extracción de campos y respuestas cortas: rápido y barato
 TIMEOUT_S = 30  # design review 2B: sin respuesta en 30 s, banda gris y seguir con el formulario
 HISTORY_TURNS = 20
 
@@ -112,11 +112,10 @@ def _context(trial):
 
 def _call(messages):
     try:
-        response = get_client().with_options(timeout=TIMEOUT_S, max_retries=1).beta.messages.create(
+        # Haiku no tiene fallback del lado del servidor: un rechazo cae en la banda gris (abajo)
+        response = get_client().with_options(timeout=TIMEOUT_S, max_retries=1).messages.create(
             model=MODEL,
-            max_tokens=8000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",  # si el modelo declina, la API reintenta en otro modelo
+            max_tokens=8000,  # el razonamiento también cuenta contra este tope
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
             system=SYSTEM,
             messages=messages,

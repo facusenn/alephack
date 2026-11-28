@@ -167,7 +167,7 @@ def test_historic_csv_swapped_columns_and_missing_columns():
 class FakeClient:
     def __init__(self, reply=None, stop="end_turn", error=None):
         self.reply, self.stop, self.error, self.calls = reply, stop, error, []
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
+        self.messages = SimpleNamespace(create=self._create)
 
     def with_options(self, **_):
         return self
@@ -199,7 +199,8 @@ def test_chat_stores_inferred_fields_and_persists_conversation(monkeypatch):
     sent = fake.calls[-1]
     assert [m["role"] for m in sent["messages"]] == ["user", "assistant", "user"]  # retoma la conversación
     assert "maíz" in sent["messages"][-1]["content"]  # le pasa lo ya cargado
-    assert sent["model"] == assistant.MODEL and sent["output_config"]["format"]["type"] == "json_schema"
+    assert sent["model"] == "claude-haiku-5-5" and sent["output_config"]["format"]["type"] == "json_schema"
+    assert "fallbacks" not in sent and "betas" not in sent  # Haiku no acepta fallback del servidor
 
 
 def test_chat_rejects_invalid_model_output_without_storing(monkeypatch):
