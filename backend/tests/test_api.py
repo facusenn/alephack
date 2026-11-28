@@ -251,3 +251,14 @@ def test_body_too_large(monkeypatch):
 
 def test_unknown_route_is_problem_json():
     _problem(client.post("/analyz", json={}), 404, "no-encontrado")
+
+
+def test_serves_frontend_and_only_the_sample_data():
+    r = client.get("/data/sample/ensayos_ejemplo/maiz_hibridos/escenario.json")
+    assert r.status_code == 200 and r.json()["nombre"]
+    assert client.get("/data/trials/x/trial.json").status_code == 404
+    assert client.get("/data/sample/../../backend/app.py").status_code == 404
+    assert client.get("/lotes").status_code == 200  # la API no queda tapada por los estáticos
+    if (api.ROOT / "frontend").is_dir():
+        r = client.get("/")
+        assert r.status_code == 200 and "<html" in r.text.lower()

@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+**/__pycache__
+.pytest_cache
+logs
+data/trials
+data/producers
+docs
+conocimiento_tecnico
+backend/tests
+*.md

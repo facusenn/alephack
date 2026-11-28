@@ -17,6 +17,7 @@ from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import rasterio
 import shapely
@@ -614,5 +615,16 @@ def put_producer(producer_id: str, req: Producer):
                            "El id tiene que ser de 32 caracteres hexadecimales.", fix="Generá uno con uuid4().hex.")
 
 
-if (ROOT / "frontend").is_dir():  # el frontend (Nico) se sirve desde la misma app
-    app.mount("/", StaticFiles(directory=ROOT / "frontend", html=True), name="frontend")
+class ReadOnlyFiles(StaticFiles):
+    """Estáticos que solo atienden GET/HEAD: un POST a una ruta de la API mal escrita da 404, no 405."""
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD"):
+            raise StarletteHTTPException(status_code=404, detail=f"No existe la ruta {scope['path']}.")
+        await super().__call__(scope, receive, send)
+
+
+# El modo ejemplo del frontend lee /data/sample/... Solo se publica esa carpeta (data/trials queda privada).
+app.mount("/data/sample", ReadOnlyFiles(directory=SAMPLE), name="sample")
+if (ROOT / "frontend").is_dir():  # el frontend (Nico) se sirve desde la misma app; va último porque toma "/"
+    app.mount("/", ReadOnlyFiles(directory=ROOT / "frontend", html=True), name="frontend")
