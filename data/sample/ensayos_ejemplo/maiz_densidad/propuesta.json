@@ -1,0 +1,187 @@
+{
+  "ensayo": "Densidad maíz",
+  "objetivo": "por_ambiente",
+  "semilla_aleatorizacion": 20261128,
+  "ancho_franja_m": 8.4,
+  "pasadas_cosecha_por_franja": 1,
+  "como_aplica_cada_maquina": {
+    "aplicación": "1 pasada(s) completas"
+  },
+  "aporte_N_kg_ha": null,
+  "bajos_ha": 3.8,
+  "orientacion_grados": 77.6,
+  "score_global": 96,
+  "alternativas": [
+    {
+      "orientacion_grados": 77.6,
+      "bloques_posibles": 165,
+      "bloques_elegidos": 4,
+      "score_global": 96,
+      "largo_neto_medio_m": 1042
+    },
+    {
+      "orientacion_grados": 167.6,
+      "bloques_posibles": 290,
+      "bloques_elegidos": 4,
+      "score_global": 97,
+      "largo_neto_medio_m": 551
+    }
+  ],
+  "zonas": [
+    {
+      "zona": "alta / manejo 0",
+      "ha": 4.9,
+      "score_prioridad": 76.0,
+      "z_medio": 0.32,
+      "inestabilidad": 0.23,
+      "z_secos": 0.37
+    },
+    {
+      "zona": "media / manejo 0",
+      "ha": 23.9,
+      "score_prioridad": 72.0,
+      "z_medio": 0.06,
+      "inestabilidad": 0.34,
+      "z_secos": -0.1
+    },
+    {
+      "zona": "alta / manejo 1",
+      "ha": 39.2,
+      "score_prioridad": 72.0,
+      "z_medio": 0.37,
+      "inestabilidad": 0.27,
+      "z_secos": 0.46
+    },
+    {
+      "zona": "media / manejo 1",
+      "ha": 7.9,
+      "score_prioridad": 70.0,
+      "z_medio": 0.09,
+      "inestabilidad": 0.4,
+      "z_secos": 0.13
+    },
+    {
+      "zona": "baja / manejo 0",
+      "ha": 1.5,
+      "score_prioridad": 21.0,
+      "z_medio": -1.18,
+      "inestabilidad": 1.16,
+      "z_secos": -1.3
+    },
+    {
+      "zona": "exclusiones",
+      "ha": 4.0,
+      "score_prioridad": 0
+    }
+  ],
+  "bloques": [
+    {
+      "bloque": 1,
+      "tratamientos_en_orden": [
+        "75k",
+        "90k",
+        "60k"
+      ],
+      "largo_neto_m": 866,
+      "score": 96,
+      "zona_dominante": "media",
+      "sesgo_historico_z": 0.02,
+      "sesgo_anios_secos_z": 0.03,
+      "desbalance_manejo": 0.02,
+      "fraccion_en_bajo": 0.0
+    },
+    {
+      "bloque": 2,
+      "tratamientos_en_orden": [
+        "60k",
+        "75k",
+        "90k"
+      ],
+      "largo_neto_m": 1212,
+      "score": 96,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.01,
+      "sesgo_anios_secos_z": 0.02,
+      "desbalance_manejo": 0.01,
+      "fraccion_en_bajo": 0.0
+    },
+    {
+      "bloque": 3,
+      "tratamientos_en_orden": [
+        "75k",
+        "90k",
+        "60k"
+      ],
+      "largo_neto_m": 1013,
+      "score": 96,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.0,
+      "sesgo_anios_secos_z": 0.01,
+      "desbalance_manejo": 0.01,
+      "fraccion_en_bajo": 0.0
+    },
+    {
+      "bloque": 4,
+      "tratamientos_en_orden": [
+        "90k",
+        "60k",
+        "75k"
+      ],
+      "largo_neto_m": 1078,
+      "score": 96,
+      "zona_dominante": "alta",
+      "sesgo_historico_z": 0.01,
+      "sesgo_anios_secos_z": 0.04,
+      "desbalance_manejo": 0.0,
+      "fraccion_en_bajo": 0.0
+    }
+  ],
+  "area_ensayo_ha": 10.8,
+  "fuentes_de_datos": {
+    "productividad": "solo NDVI satelital",
+    "suelo": "sin análisis cargado"
+  },
+  "balance_posiciones": {
+    "60k": [
+      1,
+      1,
+      2
+    ],
+    "75k": [
+      2,
+      1,
+      1
+    ],
+    "90k": [
+      1,
+      2,
+      1
+    ]
+  },
+  "limitaciones": [
+    {
+      "nivel": "info",
+      "mensaje": "Las franjas de los bloques [1, 2, 3, 4] cruzan las dos zonas de manejo en la misma proporción: no sesga la comparación, pero el análisis va a separar la respuesta por zona."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "Se dejaron afuera 4.0 ha de manchas con comportamiento distinto al lote."
+    },
+    {
+      "nivel": "info",
+      "mensaje": "No hay mapas de rinde cargados: la productividad histórica sale solo del NDVI satelital, que satura en años buenos."
+    },
+    {
+      "nivel": "advierte",
+      "mensaje": "Sin análisis de suelo georreferenciado. Podés cargarlo con la plantilla de Excel."
+    }
+  ],
+  "preguntas_para_el_productor": [
+    "Detectamos 4.0 ha de manchas que no siguen la curva del lote (cuadrado al suroeste y manchas en el centro-este). ¿Son bajos, lagunas, un monte o el casco?",
+    "En 2025/26 la mitad norte llegó a su pico unas dos semanas después que la sur. ¿Sembraste en fechas distintas o con cultivos distintos?",
+    "Las franjas quedaron orientadas a 78° respecto del este. ¿Es la dirección en la que sembrás habitualmente? ¿Hay alguna dirección que evites (vientos, pendiente, drenaje)?",
+    "¿Qué cultivo hubo en cada campaña desde 2019? En 2024/25 el lote rindió menos NDVI pese a ser un año húmedo.",
+    "Para una respuesta por ambiente conviene tener bloques en loma y en bajo. ¿Querés priorizar algún ambiente?",
+    "El relieve marca 3.8 ha de bajos sin salida (uno junto a la mancha del centro-este). ¿Se anegan después de lluvias fuertes?"
+  ]
+}
