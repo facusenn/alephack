@@ -250,4 +250,4 @@ def test_body_too_large(monkeypatch):
 
 
 def test_unknown_route_is_problem_json():
-    _problem(client.post("/analyz", json={}), 404, "no-encontrado")
+    _problem(client.get("/analyz"), 404, "no-encontrado")  # GET: con frontend/ montado, un POST desconocido da 405

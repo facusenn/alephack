@@ -1,0 +1,15 @@
+# Blueprint de Render: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: demeter
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    healthCheckPath: /lotes
+    autoDeploy: true
+    domains:
+      - demeter.errantes.online
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false   # se carga a mano en el panel de Render

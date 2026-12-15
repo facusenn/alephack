@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+.gstack
+.pytest_cache
+**/__pycache__
+logs
+data/trials
+data/producers
+docs/mockups
+conocimiento_tecnico/*.pdf
