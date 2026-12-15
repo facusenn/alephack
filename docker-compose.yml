@@ -1,0 +1,34 @@
+# Demeter en un VPS (Oracle Always Free): app FastAPI + Caddy con HTTPS automático.
+# Uso: crear .env con ANTHROPIC_API_KEY y DOMAIN, después `docker compose up -d --build`.
+services:
+  app:
+    build: .
+    restart: always
+    env_file: .env
+    environment:
+      PORT: "8000"
+    volumes:
+      # Los ensayos y productores sobreviven a reinicios y actualizaciones
+      - ./storage/trials:/app/data/trials
+      - ./storage/producers:/app/data/producers
+      - ./storage/logs:/app/logs
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: always
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  caddy_data:
+  caddy_config:
