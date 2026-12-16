@@ -108,6 +108,7 @@ def start(contorno):
 
 def _run(key, outline, d):
     log = []
+    script = "-"
     try:
         for i, (script, label) in enumerate(STEPS):
             _write_status(key, estado="calculando", paso=i, mensaje=label, t=time.time())
@@ -118,7 +119,9 @@ def _run(key, outline, d):
         _write_status(key, estado="listo", paso=len(STEPS), t=time.time())
     except BaseException as err:  # noqa: BLE001 - SystemExit de los scripts incluido
         log.append(traceback.format_exc())
-        _write_status(key, estado="error", t=time.time(), log="\n".join(log)[-20000:],
+        full = "\n".join(log)
+        print(f"[ambientacion {key}] falló en {script}:\n{full[-8000:]}", file=sys.__stderr__, flush=True)
+        _write_status(key, estado="error", t=time.time(), log=full[-20000:], paso_fallido=script,
                       mensaje="No se pudo calcular la ambientación de este lote. El diseño se hace a ciegas.",
                       detalle=str(err)[:300])
     finally:
