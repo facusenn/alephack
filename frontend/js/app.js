@@ -20,6 +20,8 @@ const state = {
   fieldSource: null,    // "file" | "user" (DESIGN.md: chips de origen)
   examples: null,       // [{id, nombre, escenario}] de GET /ensayos-ejemplo
   trialKey: null,
+  trialMode: "ejemplo",  // "ejemplo" (solo con el lote demo) | "propio" (formulario)
+  form: null,           // formulario de "Mi propio ensayo" (trial-form.js)
   scenario: null,       // escenario (contrato de /design)
   design: null,         // { blocked, validation, proposal, strips }
   colorInfo: null,
@@ -73,7 +75,7 @@ const ctx = {
   // POST /design. Con `seed` se pide otro sorteo (Volver a aleatorizar).
   async runDesign(seed) {
     if (seed != null) state.scenario.semilla = seed;
-    const r = await api.design(state.lotId, state.scenario);
+    const r = await api.design(state.lotId, state.scenario, state.lotId ? null : state.field);
     state.design = { blocked: r.bloqueado, validation: r.validacion ?? {}, proposal: r.propuesta ?? {}, strips: r.franjas };
     state.report = null;
     return state.design;

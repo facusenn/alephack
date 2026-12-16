@@ -24,7 +24,7 @@ from pyproj import Geod
 from shapely.geometry import shape
 from shapely.ops import unary_union
 
-from backend import assistant, experts, store
+from backend import assistant, blind_lot, experts, store
 from backend import config as cfg
 from backend.analyze import report
 from backend.clean import clean
@@ -118,8 +118,9 @@ class Escenario(BaseModel):
 
 
 class DesignRequest(BaseModel):
-    lote_id: str
+    lote_id: Optional[str] = None
     escenario: Escenario
+    contorno: Optional[dict] = None  # lote marcado por el productor (sin capas): diseño a ciegas
 
 
 class Cosecha(BaseModel):
@@ -231,11 +232,13 @@ def _check_analyze_input(req):
 
 @app.post("/design")
 def design(req: DesignRequest):
-    return _design(req.lote_id, req.escenario)
+    return _design(req.lote_id, req.escenario, contorno=req.contorno)
 
 
-def _design(lote_id, escenario, soil_dir=None):
+def _design(lote_id, escenario, soil_dir=None, contorno=None):
     lotes_ok = _lotes()
+    if lote_id not in lotes_ok and contorno is not None:
+        return _design_own_lot(contorno, escenario, soil_dir)
     if lote_id not in lotes_ok:
         raise DemeterError(404, "lote-sin-capas", "Ese lote no tiene capas preparadas",
                            f"El lote '{lote_id}' no tiene la ambientación calculada; "
@@ -296,6 +299,34 @@ def analyze(req: AnalyzeRequest):
                                     "La zona excluida no toca ninguna franja del ensayo: no se sacó ningún punto. "
                                     "Revisá que esté dibujada sobre el lote."})
     return out
+
+
+def _design_own_lot(contorno, escenario, soil_dir=None):
+    """Lote marcado en el mapa: capas parejas y advertencia de diseño a ciegas."""
+    try:
+        folder, outline, geom = blind_lot.prepare(contorno)
+    except blind_lot.LotError as err:
+        raise DemeterError(422, "contorno-invalido", "No se puede usar ese contorno", str(err),
+                           fix="Volvé a marcar el lote en el mapa, siguiendo su borde.") from err
+    esc = escenario.for_engine()
+    empty = {"type": "FeatureCollection", "features": []}
+    if any(i["nivel"] == "bloquea" for i in check_scenario(esc)):
+        return {"bloqueado": True, "validacion": validate(esc), "propuesta": None, "franjas": empty}
+    _machines_or_error(escenario)
+    with rasterio.Env():
+        propuesta, franjas, _ = trial_design.run_design(outline, folder, esc, soil_dir=soil_dir)
+    propuesta = blind_lot.adjust_limitations(propuesta)
+    v = validate(esc, propuesta)
+    c = geom.centroid
+    experts.attach_to_warnings(v["advertencias"] + v["info"], c.y, c.x)
+    bloqueado = bool(v["errores"])
+    if not bloqueado and not franjas["features"]:
+        v["errores"].append({"codigo": "no-entran-bloques", "mensaje":
+                             "El ensayo no entra en el lote: descontando cabeceras, no hay lugar para los bloques "
+                             "con ese ancho de franja. Probá con menos repeticiones o tratamientos, o con un lote más grande."})
+        bloqueado = True
+    return {"bloqueado": bloqueado, "validacion": v, "propuesta": propuesta,
+            "franjas": empty if bloqueado else franjas}
 
 
 def _lote_geom(folder, lote_id):

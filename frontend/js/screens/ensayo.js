@@ -5,6 +5,8 @@ import { EXAMPLE_BLURBS } from "../api.js";
 import { showField, clearStrips, escapeHTML, treatmentSwatch } from "../map.js";
 import { errorAlert } from "../ui.js";
 import { initDrawUI, startDrawing, editField, stopDrawing, isDrawing } from "../draw.js";
+import { defaultForm, renderForm, validateForm, scenarioFrom } from "../trial-form.js";
+import { treatmentColors } from "../colors.js";
 
 const SOURCE_CHIP = {
   user: `<span class="chip user">Lo cargaste vos</span>`,
@@ -41,7 +43,7 @@ async function loadExamples(ctx) {
 function renderExamples(ctx) {
   const { state, panel } = ctx;
   const box = panel.querySelector("[data-examples]");
-  if (!box || state.screen !== "ensayo") return;
+  if (!box || state.screen !== "ensayo" || mode(state) !== "ejemplo") return;
   box.innerHTML = examplesHTML(state);
   box.querySelector("[data-retry-examples]")?.addEventListener("click", () => { state.examplesError = null; renderExamples(ctx); loadExamples(ctx); });
   box.querySelectorAll("input[name=trial]").forEach((r) => r.addEventListener("change", () => {
@@ -84,10 +86,47 @@ function beginEdit(ctx) {
   });
 }
 
-// Lote dibujado o subido: todavía no tiene capas en el motor (lotId = null).
+// Lote dibujado o subido: no tiene capas en el motor (lotId = null) y se diseña a ciegas.
 function setOwnField(ctx, fc, source) {
   Object.assign(ctx.state, { field: fc, fieldSource: source, lotId: null, design: null, report: null });
+  if (ctx.state.trialMode !== "propio") switchMode(ctx, "propio", false);
   fieldLoaded(ctx);
+}
+
+// Con el lote demo se puede elegir un ejemplo o cargar el propio; con un lote propio, solo el propio.
+const mode = (state) => (state.lotId ? state.trialMode : "propio");
+
+function switchMode(ctx, m, redraw = true) {
+  const { state } = ctx;
+  state.trialMode = m;
+  Object.assign(state, { design: null, report: null, prices: null });
+  if (m === "propio") {
+    state.form ??= defaultForm();
+    syncScenarioFromForm(state);
+  } else {
+    const ex = state.trialKey && state.examples?.find((e) => e.id === state.trialKey);
+    state.scenario = ex ? structuredClone(ex.escenario) : null;
+    state.colorInfo = state.scenario ? treatmentColors(state.scenario.tratamientos, state.scenario.testigo) : null;
+  }
+  if (redraw) draw(ctx);
+}
+
+function syncScenarioFromForm(state) {
+  state.scenario = scenarioFrom(state.form);
+  const trts = state.scenario.tratamientos.filter(Boolean);
+  state.colorInfo = trts.length ? treatmentColors(trts, state.scenario.testigo) : null;
+}
+
+function renderTrialForm(ctx) {
+  const { state, panel } = ctx;
+  const box = panel.querySelector("[data-trial-form]");
+  if (!box) return;
+  state.form ??= defaultForm();
+  renderForm(box, state.form, () => {
+    syncScenarioFromForm(state);
+    Object.assign(state, { design: null, report: null });
+    updateGenerate(ctx);
+  });
 }
 
 function fieldLoaded(ctx) {
@@ -168,7 +207,12 @@ function draw(ctx) {
 
     <section aria-labelledby="h-trial">
       <h2 class="section-label" id="h-trial">Qué querés probar</h2>
-      <div data-examples></div>
+      ${state.lotId ? `
+      <div class="seg" role="radiogroup" aria-label="Tipo de ensayo">
+        <label><input type="radio" name="trial-mode" value="ejemplo" ${mode(state) === "ejemplo" ? "checked" : ""}> Un ensayo de ejemplo</label>
+        <label><input type="radio" name="trial-mode" value="propio" ${mode(state) === "propio" ? "checked" : ""}> Mi propio ensayo</label>
+      </div>` : ""}
+      ${mode(state) === "ejemplo" ? `<div data-examples></div>` : `<div data-trial-form></div>`}
     </section>
 
     <section aria-labelledby="h-summary" data-summary ${state.scenario ? "" : "hidden"}></section>
@@ -186,9 +230,14 @@ function draw(ctx) {
     document.getElementById("map-empty").hidden = false;
     draw(ctx);
   });
-  renderExamples(ctx);
+  panel.querySelectorAll("input[name=trial-mode]").forEach((r) => r.addEventListener("change", () => {
+    switchMode(ctx, r.value);
+    panel.querySelector(`input[name=trial-mode][value="${r.value}"]`)?.focus();
+  }));
+  if (mode(state) === "ejemplo") renderExamples(ctx);
+  else { if (!state.form) switchMode(ctx, "propio", false); renderTrialForm(ctx); }
   panel.querySelector("[data-generate]").addEventListener("click", () => generate(ctx));
-  if (state.scenario) drawSummary(ctx);
+  if (state.scenario && mode(state) === "ejemplo") drawSummary(ctx);
   updateGenerate(ctx);
 }
 
@@ -218,14 +267,32 @@ function updateGenerate(ctx) {
   const btn = panel.querySelector("[data-generate]");
   const hint = panel.querySelector("[data-hint]");
   let reason = "";
-  if (!state.field) reason = "Falta el lote.";
-  else if (!state.scenario) reason = "Elegí qué querés probar.";
-  else if (!state.lotId) reason = "Tu lote quedó marcado. Por ahora el motor solo tiene preparados el relieve, el satélite y los ambientes del lote demo: para ver un diseño, usá el lote demo.";
-  btn.disabled = Boolean(reason);
+  let fixable = false;
+  if (!state.field) reason = "Falta el lote: marcalo en el mapa o usá el lote demo.";
+  else if (mode(state) === "propio") {
+    const errs = Object.keys(validateForm(state.form ?? defaultForm()));
+    if (errs.length) { reason = `Faltan ${errs.length === 1 ? "1 dato" : `${errs.length} datos`} del ensayo.`; fixable = true; }
+  } else if (!state.scenario) reason = "Elegí qué querés probar.";
+  // Con datos incompletos el botón sigue activo: al tocarlo muestra qué falta y lleva al primer campo.
+  btn.disabled = Boolean(reason) && !fixable;
+  btn.dataset.incomplete = fixable ? "1" : "";
+  hint.id = "generate-hint";
+  if (reason) btn.setAttribute("aria-describedby", "generate-hint"); else btn.removeAttribute("aria-describedby");
   hint.textContent = reason;
 }
 
 async function generate(ctx) {
+  const { state, panel } = ctx;
+  if (mode(state) === "propio" && Object.keys(validateForm(state.form)).length) {
+    state.form.showAll = true;
+    renderTrialForm(ctx);
+    const box = panel.querySelector("[data-trial-form]");
+    const bad = box.querySelector('[aria-invalid="true"]') ?? box.querySelector(".field-err:not([hidden])")?.closest(".tf-field,.tf-group")?.querySelector("input,select");
+    bad?.focus();
+    bad?.scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
+  if (!state.scenario) return;
   const design = await ctx.withLoading("Calculando el diseño (unos segundos)…", () => ctx.runDesign(), () => generate(ctx));
   if (design) ctx.go("diseno");
 }

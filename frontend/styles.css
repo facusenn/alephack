@@ -309,3 +309,61 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 
 .map-pane.is-drawing .leaflet-bottom { display: none; }
 .map-pane.is-drawing .map-toggle { display: none; }
+
+/* ---------- formulario "Mi propio ensayo" (trial-form.js) ---------- */
+.seg { display: inline-flex; border: 1px solid var(--text); border-radius: var(--r-md); overflow: hidden; margin-bottom: var(--s-md); }
+.seg label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; cursor: pointer; font-weight: 700; }
+.seg label + label { border-left: 1px solid var(--text); }
+.seg input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+.seg label:has(input:checked) { background: var(--text); color: var(--surface); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: -3px; }
+.tf { display: grid; gap: 20px; }
+.tf-field { display: grid; gap: 6px; }
+.tf-field > label, .tf-label { font-weight: 700; margin: 0; }
+.tf select, .tf input[type=text], .tf input[type=number] { min-height: 44px; font: 400 1rem var(--body); color: var(--text); background: var(--surface);
+  border: 1px solid var(--text-muted); border-radius: var(--r-sm); padding: 0 12px; width: 100%; }
+.tf select { max-width: 420px; }
+.tf input[aria-invalid="true"] { border: 2px solid var(--verdict-bad); }
+.tf input::placeholder { color: #7A857D; }
+.tf-group { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.tf-group legend { font: 600 1rem var(--display); font-stretch: 75%; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted);
+  padding: 0 0 6px; margin-bottom: 4px; border-bottom: 1px solid var(--line); width: 100%; }
+.tf-help { margin: 0; color: var(--text-muted); font-size: .9375rem; }
+.field-err { margin: 0; color: var(--verdict-bad); font-size: .9375rem; font-weight: 700; }
+.field-err::before { content: "⚠ "; }
+.tf-trts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tf-trts li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 44px; gap: 8px; align-items: start; }
+.tf-trt-n { font: 700 .9375rem var(--display); padding-top: 11px; color: var(--text-muted); }
+.tf-trt-main { display: grid; gap: 4px; }
+.tf-testigo, .tf-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line);
+  border-radius: var(--r-sm); cursor: pointer; font-size: .9375rem; white-space: nowrap; }
+.tf-testigo:has(input:checked) { border-color: var(--text); background: repeating-linear-gradient(45deg, #F1EFE6 0 5px, #E4E0D0 5px 7px); font-weight: 700; }
+.tf-testigo input, .tf-check input, .tf-radios input { accent-color: var(--primary); width: 18px; height: 18px; margin: 0; }
+.tf-x { width: 44px; height: 44px; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); font-size: 1.375rem; line-height: 1;
+  color: var(--text-muted); cursor: pointer; }
+.tf-x:hover { color: var(--verdict-bad); border-color: var(--verdict-bad); }
+.tf-add { justify-self: start; }
+.tf-stepper { display: flex; gap: 8px; align-items: center; }
+.tf-stepper .btn { width: 44px; padding: 0; font-size: 1.25rem; }
+.tf-stepper input { width: 80px !important; text-align: center; font-variant-numeric: tabular-nums; }
+.tf-mach { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto auto; gap: 8px 12px; align-items: end; }
+.tf-mach .field-err { grid-column: 1 / -1; }
+.tf-mach .tf-x { align-self: end; }
+.tf-w { max-width: 260px; }
+.tf-unit { display: flex; align-items: center; gap: 8px; }
+.tf-unit span { font-weight: 700; color: var(--text-muted); }
+.tf-radios { display: grid; gap: 4px; }
+.tf-radios label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.tf-more summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.tf-more[open] summary { margin-bottom: 8px; }
+[data-generate][data-incomplete="1"] { opacity: .85; }
+@media (max-width: 560px) {
+  .tf-trts li { grid-template-columns: 28px minmax(0, 1fr) 44px; }
+  .tf-trts .tf-testigo { grid-column: 2; justify-self: start; }
+  .tf-trts .tf-x, .tf-trts .tf-x-ph { grid-column: 3; grid-row: 1; }
+  .tf-mach { grid-template-columns: minmax(0, 1fr) 120px; }
+  .seg { display: flex; }
+  .seg label { flex: 1; padding: 0 10px; font-size: .9375rem; }
+}
+.tf-add { text-align: left; }
+@media (max-width: 560px) { .tf-mach { grid-template-columns: minmax(0, 1fr) 110px; } .tf-mach .tf-w label { white-space: nowrap; font-size: .9375rem; } }

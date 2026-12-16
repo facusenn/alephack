@@ -57,7 +57,8 @@ export const api = {
   examples: () => call("GET", "/ensayos-ejemplo"),
 
   // {bloqueado, validacion: {errores, advertencias, info}, propuesta, franjas}
-  design: (loteId, escenario) => call("POST", "/design", { lote_id: loteId, escenario }),
+  // Lote marcado por el productor: loteId null y el contorno (diseño a ciegas).
+  design: (loteId, escenario, contorno = null) => call("POST", "/design", { lote_id: loteId, escenario, contorno }),
 
   // {titular, contrastes, prueba_f, franja_unica, limpieza, advertencias, franjas, puntos, detalle_tecnico, precio_grano_usd_t}
   analyze: ({ escenario, franjas, precios, modoSemaforo = "B", reglaOutliers = "iqr", semillaCosecha = 1, zonasExcluidas = null }) =>

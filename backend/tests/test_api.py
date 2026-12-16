@@ -251,3 +251,38 @@ def test_body_too_large(monkeypatch):
 
 def test_unknown_route_is_problem_json():
     _problem(client.get("/analyz"), 404, "no-encontrado")  # GET: con frontend/ montado, un POST desconocido da 405
+
+
+# ---------- lote marcado por el productor (diseño a ciegas) ----------
+
+OWN_LOT = {"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {
+    "type": "Polygon", "coordinates": [[[-62.105, -32.690], [-62.097, -32.6905], [-62.0965, -32.6975],
+                                        [-62.1055, -32.6970], [-62.105, -32.690]]]}}]}
+OWN_TRIAL = {"nombre": "Mi ensayo", "objetivo": "general", "cultivo": "soja",
+             "tratamientos": ["Lo de siempre", "Inoculante X"], "testigo": "Lo de siempre", "repeticiones": 4,
+             "maquinas_tratamiento": [{"nombre": "sembradora", "ancho_m": 10.5, "voleo": False}],
+             "ancho_cabezal_m": 9.1, "semilla": 7}
+
+
+def test_design_own_lot_is_blind_but_works():
+    r = client.post("/design", json={"contorno": OWN_LOT, "escenario": OWN_TRIAL})
+    assert r.status_code == 200
+    d = r.json()
+    assert d["bloqueado"] is False
+    codes = [a["codigo"] for a in d["validacion"]["advertencias"]]
+    assert codes[0] == "diseno-a-ciegas"
+    assert "sin-mapas-rinde" not in [i["codigo"] for i in d["validacion"]["info"]]
+    assert {f["properties"]["tratamiento"] for f in d["franjas"]["features"]} == set(OWN_TRIAL["tratamientos"])
+    assert len(d["propuesta"]["bloques"]) == 4
+    # el análisis funciona igual sobre esas franjas
+    a = client.post("/analyze", json={"escenario": OWN_TRIAL, "franjas": d["franjas"]})
+    assert a.status_code == 200 and a.json()["titular"]["estado"]
+
+
+def test_design_own_lot_too_small():
+    tiny = {"type": "Polygon", "coordinates": [[[-62.1, -32.69], [-62.0999, -32.69], [-62.0999, -32.6901], [-62.1, -32.69]]]}
+    _problem(client.post("/design", json={"contorno": tiny, "escenario": OWN_TRIAL}), 422, "contorno-invalido")
+
+
+def test_design_unknown_lot_without_outline_still_404():
+    _problem(client.post("/design", json={"lote_id": "otro", "escenario": OWN_TRIAL}), 404, "lote-sin-capas")
