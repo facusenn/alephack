@@ -40,8 +40,9 @@ def main():
     download(fabdem.addBands(slope_pct).toFloat(), region, 30, out / "fabdem_y_pendiente.tif")
     elev = stats_inside(out / "fabdem_y_pendiente.tif", field, 1)
     sl = stats_inside(out / "fabdem_y_pendiente.tif", field, 2)
-    print(f"FABDEM: altura {elev.min():.1f}-{elev.max():.1f} m (rango {np.ptp(elev):.1f} m); "
-          f"pendiente media {sl.mean():.2f}%, p95 {np.percentile(sl, 95):.2f}%")
+    if elev.size and sl.size:
+        print(f"FABDEM: altura {elev.min():.1f}-{elev.max():.1f} m (rango {np.ptp(elev):.1f} m); "
+              f"pendiente media {sl.mean():.2f}%, p95 {np.percentile(sl, 95):.2f}%")
 
     soil_layers = {
         "soc": ("projects/soilgrids-isric/soc_mean", "soc_0-5cm_mean", 0.1, "g/kg"),
@@ -50,10 +51,17 @@ def main():
         "phh2o": ("projects/soilgrids-isric/phh2o_mean", "phh2o_0-5cm_mean", 0.1, "pH"),
     }
     imgs = [ee.Image(asset).select(band).rename(name) for name, (asset, band, _, _) in soil_layers.items()]
-    download(ee.Image.cat(imgs).toFloat(), region, 250, out / "soilgrids_0-5cm.tif")
-    for i, (name, (_, _, factor, unit)) in enumerate(soil_layers.items(), start=1):
-        v = stats_inside(out / "soilgrids_0-5cm.tif", field, i) * factor
-        print(f"SoilGrids {name}: {v.min():.1f}-{v.max():.1f} {unit} ({v.size} píxeles de 250 m)")
+    # SoilGrids es solo de referencia (el diseño no lo usa): si falla o el lote es más chico que un píxel, se sigue
+    try:
+        download(ee.Image.cat(imgs).toFloat(), region, 250, out / "soilgrids_0-5cm.tif")
+        for i, (name, (_, _, factor, unit)) in enumerate(soil_layers.items(), start=1):
+            v = stats_inside(out / "soilgrids_0-5cm.tif", field, i) * factor
+            if v.size == 0:
+                print(f"SoilGrids {name}: sin píxeles de 250 m dentro del lote")
+                continue
+            print(f"SoilGrids {name}: {v.min():.1f}-{v.max():.1f} {unit} ({v.size} píxeles de 250 m)")
+    except Exception as err:  # noqa: BLE001
+        print(f"SoilGrids: no disponible ({err})")
 
 
 if __name__ == "__main__":

@@ -34,6 +34,18 @@ STEPS = [
     ("zoning.py", "Armando los ambientes del lote"),
 ]
 READY_FILES = ("capas_zonificacion.tif", "fabdem_y_pendiente.tif", "zonas.geojson")
+RETRY_AFTER_S = 120
+
+
+def _step_done(script, d):
+    """Un paso que ya dejó sus salidas no se repite al reintentar (bajar imágenes es lo lento)."""
+    if script == "sentinel_ndvi.py":
+        return any(d.glob("ndvi_20*.tif"))
+    if script == "gee_terrain_soil.py":
+        return (d / "fabdem_y_pendiente.tif").exists()
+    if script == "gee_climate_ndvi.py":
+        return (d / "clima_mensual.csv").exists() and any((d / "ndvi_campanias").glob("ndvi_pico_*.tif"))
+    return False
 
 _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ambientacion")
 _running = set()
@@ -91,8 +103,8 @@ def start(contorno):
     st = status(key)
     if st["estado"] in ("listo", "calculando", "no_disponible"):
         return st
-    if st["estado"] == "error" and time.time() - st.get("t", 0) < 600:
-        return st  # no reintentar en loop; se puede volver a pedir en 10 minutos
+    if st["estado"] == "error" and time.time() - st.get("t", 0) < RETRY_AFTER_S:
+        return st  # no reintentar en loop
     d.mkdir(parents=True, exist_ok=True)
     outline = d / "lote.geojson"
     outline.write_text(json.dumps({"type": "FeatureCollection", "features": [
@@ -112,6 +124,8 @@ def _run(key, outline, d):
     try:
         for i, (script, label) in enumerate(STEPS):
             _write_status(key, estado="calculando", paso=i, mensaje=label, t=time.time())
+            if _step_done(script, d):
+                continue
             out = _run_script(script, [str(outline), str(d)])
             log.append(f"## {script}\n{out[-4000:]}")
         if not is_ready(key):
