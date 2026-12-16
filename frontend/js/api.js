@@ -5,7 +5,8 @@
 function apiBase() {
   const param = new URLSearchParams(location.search).get("api");
   if (param) return param.replace(/\/$/, "");
-  return location.port === "8000" || location.pathname === "/" ? "" : "http://127.0.0.1:8000";
+  const sameOrigin = ["/", "/app", "/index.html"].includes(location.pathname);  // servido por FastAPI
+  return location.port === "8000" || sameOrigin ? "" : "http://127.0.0.1:8000";
 }
 const BASE = apiBase();
 

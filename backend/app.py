@@ -15,7 +15,7 @@ import pandas as pd
 from dotenv import load_dotenv
 from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 import rasterio
@@ -612,6 +612,22 @@ def put_producer(producer_id: str, req: Producer):
     except store.NotFound:
         raise DemeterError(422, "id-invalido", "Id de productor inválido",
                            "El id tiene que ser de 32 caracteres hexadecimales.", fix="Generá uno con uuid4().hex.")
+
+
+@app.get("/", include_in_schema=False)
+def landing():
+    """Landing pública; la app vive en /app."""
+    return FileResponse(ROOT / "frontend/landing.html")
+
+
+@app.get("/app", include_in_schema=False)
+def app_page():
+    return FileResponse(ROOT / "frontend/index.html")
+
+
+@app.get("/app/", include_in_schema=False)
+def app_page_slash():
+    return RedirectResponse("/app", status_code=308)
 
 
 if (ROOT / "frontend").is_dir():  # el frontend (Nico) se sirve desde la misma app

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demeter · Ensayos a campo con números en los que podés confiar</title>
+  <meta name="description" content="Demeter diseña ensayos en franjas con tu maquinaria, limpia el mapa de rinde y te dice cuánto rindió más, cuánto ganás y qué tan seguro es.">
+  <meta property="og:title" content="Demeter · Ensayos a campo">
+  <meta property="og:description" content="Cuánto rinde más, cuánto ganás y qué tan seguro es. Ensayos en franjas con rigor estadístico, sin saber estadística.">
+  <meta name="theme-color" content="#1F5C3A">
+  <link rel="preload" href="vendor/fonts/archivo-latin-wdth-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body class="landing">
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+
+  <header class="l-top">
+    <div class="l-wrap l-top-in">
+      <a class="wordmark" href="/">Demeter<small>Ensayos a campo</small></a>
+      <nav class="l-nav" aria-label="Secciones">
+        <a href="#problema">Por qué</a>
+        <a href="#beneficios">Beneficios</a>
+        <a href="#como">Cómo se usa</a>
+        <a href="#informe">El informe</a>
+      </nav>
+      <a class="btn btn-secondary l-top-cta" href="/app">Abrir Demeter</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <!-- ============ HERO ============ -->
+    <section class="l-hero">
+      <div class="l-wrap l-hero-grid">
+        <div class="l-hero-copy">
+          <p class="l-eyebrow-line"><span class="label">Ensayos en franjas · DBCA</span></p>
+          <h1 class="l-h1">Sabé cuánto rinde <em>de verdad</em> lo que probás en tu lote.</h1>
+          <p class="l-lede">Demeter diseña el ensayo con tu propia maquinaria, limpia el mapa de rinde y te dice en criollo
+            <b>cuánto rindió más, cuánto ganás y qué tan seguro es</b>. Rigor estadístico, sin tener que saber estadística.</p>
+          <div class="btnrow l-hero-ctas">
+            <a class="btn btn-primary l-btn-lg" href="/app">Probar con el lote demo</a>
+            <a class="btn btn-ghost" href="#como">Ver cómo funciona</a>
+          </div>
+          <dl class="l-facts">
+            <div><dt>3 pasos</dt><dd>Ensayo, diseño e informe</dd></div>
+            <div><dt>IC 95&nbsp;%</dt><dd>Siempre junto al número</dd></div>
+            <div><dt>US$/ha</dt><dd>Con tu precio y tu costo</dd></div>
+          </dl>
+        </div>
+
+        <figure class="l-plat" aria-label="Plano de un ensayo de híbridos de maíz en el lote demo: 12 franjas en 4 bloques, con el resultado del informe">
+          <svg viewBox="0 0 560 470" role="img" aria-hidden="true" class="l-plat-svg">
+            <defs>
+              <pattern id="hatch-ctrl" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="#F1EFE6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#CFCBB9" stroke-width="3"/>
+              </pattern>
+              <pattern id="grid-head" width="7" height="7" patternUnits="userSpaceOnUse">
+                <rect width="7" height="7" fill="#F7F8F5"/><path d="M7 0H0V7" fill="none" stroke="#B9C2B8" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <!-- lote -->
+            <rect x="20" y="20" width="520" height="430" rx="2" fill="#F7F8F5" stroke="#15241B" stroke-width="1.5"/>
+            <!-- cabeceras -->
+            <rect x="21" y="21" width="518" height="44" fill="url(#grid-head)"/>
+            <rect x="21" y="405" width="518" height="44" fill="url(#grid-head)"/>
+            <text x="34" y="48" class="svg-label">CABECERA 20 M</text>
+            <text x="34" y="432" class="svg-label">CABECERA 20 M</text>
+            <!-- franjas: 4 bloques x 3 (orden real del motor, semilla registrada) -->
+            <g class="l-strips" id="strips"></g>
+            <!-- norte -->
+            <g transform="translate(508 96)">
+              <circle r="16" fill="#fff" stroke="#15241B" stroke-width="1"/>
+              <path d="M0 -10 L5 6 L0 2 L-5 6 Z" fill="#15241B"/>
+              <text y="30" text-anchor="middle" class="svg-label">N</text>
+            </g>
+          </svg>
+
+          <div class="l-ticket l-ticket-hero" aria-hidden="true">
+            <div class="label">Informe · Híbrido B</div>
+            <div class="l-big num">+650 <span>kg/ha</span></div>
+            <div class="l-ticket-sub num">de +145 a +1.155 · IC 95&nbsp;%</div>
+            <div class="l-ticket-row num"><span>Margen</span><i></i><b>+US$ 117/ha</b></div>
+            <div class="l-ticket-row num"><span>Prob. de superar al testigo</span><i></i><b>99&nbsp;%</b></div>
+          </div>
+          <div class="stamp-wrap" aria-hidden="true"><span class="stamp" data-animate>Conviene</span></div>
+
+          <figcaption class="l-legend">
+            <span><i class="sw sw-ctrl"></i>Híbrido habitual (testigo)</span>
+            <span><i class="sw sw-a"></i>Híbrido A</span>
+            <span><i class="sw sw-b"></i>Híbrido B</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============ PROBLEMA ============ -->
+    <section class="l-ink" id="problema">
+      <div class="l-wrap l-split">
+        <div>
+          <h2 class="l-h2">Una franja contra otra no alcanza.</h2>
+          <p>El lote no es parejo: hay lomas, bajos, manchones. Si ponés el producto nuevo en una franja y el testigo al lado,
+            la diferencia que ves puede ser del producto… o del suelo que le tocó a cada uno.</p>
+          <p>Demeter repite los tratamientos en <b>bloques</b>, sortea su lugar dentro de cada bloque y analiza todo junto.
+            Así separa el efecto del producto del efecto del lote.</p>
+          <p class="l-note">Ensayo simulado sobre el lote demo, con un efecto real conocido de +600&nbsp;kg/ha.</p>
+        </div>
+
+        <div class="l-ticket l-ticket-why" role="table" aria-label="Por qué importan los bloques">
+          <div class="label" role="caption">Por qué importan los bloques · Híbrido B vs. habitual</div>
+          <div class="l-row l-row-bad" role="row">
+            <span role="rowheader">Una franja contra otra <small>16 comparaciones posibles</small></span><i></i>
+            <b class="num" role="cell"><s>de −35 a +1.063</s> kg/ha</b>
+          </div>
+          <div class="l-row l-row-good" role="row">
+            <span role="rowheader">Con 4 bloques, analizado por Demeter</span><i></i>
+            <b class="num" role="cell">+650 kg/ha</b>
+          </div>
+          <div class="l-row l-row-sub" role="row">
+            <span role="rowheader">Intervalo de confianza 95&nbsp;%</span><i></i>
+            <b class="num" role="cell">de +145 a +1.155</b>
+          </div>
+          <div class="l-row l-row-muted" role="row">
+            <span role="rowheader">Efecto real (simulado)</span><i></i>
+            <b class="num" role="cell">+600 kg/ha</b>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ BENEFICIOS ============ -->
+    <section class="l-sec" id="beneficios">
+      <div class="l-wrap">
+        <h2 class="l-h2">Lo que te da Demeter</h2>
+        <p class="l-sec-lede">Pensado para el productor y su asesor: pocas preguntas, valores por defecto razonables y lo avanzado, opcional.</p>
+        <ol class="l-benefits">
+          <li>
+            <span class="l-bn num">01</span>
+            <h3>Rigor sin saber estadística</h3>
+            <p>Diseño en bloques completos al azar, intervalo de confianza y probabilidad de superar al testigo. Vos contestás qué querés probar; las cuentas las hace el motor.</p>
+          </li>
+          <li>
+            <span class="l-bn num">02</span>
+            <h3>A la medida de tu maquinaria</h3>
+            <p>El ancho de cada franja sale de tu sembradora, fertilizadora o pulverizadora y de tu cabezal. Lo que diseña, lo podés sembrar y cosechar sin inventar nada.</p>
+          </li>
+          <li>
+            <span class="l-bn num">03</span>
+            <h3>Cuánto ganás, no solo cuánto rinde</h3>
+            <p>Con tu precio de grano y el costo del insumo, el informe te dice si el cambio paga: margen en US$/ha y la chance de que de verdad lo pague.</p>
+          </li>
+          <li>
+            <span class="l-bn num">04</span>
+            <h3>Avisos antes de sembrar</h3>
+            <p>Si faltan repeticiones, no hay testigo, la franja no entra o los bloques cruzan ambientes, te lo dice antes. Lo grave bloquea; lo dudoso advierte.</p>
+          </li>
+          <li>
+            <span class="l-bn num">05</span>
+            <h3>Limpieza de rinde a la vista</h3>
+            <p>Descarta cabeceras, los primeros metros de cada pasada, cambios de velocidad y valores imposibles, y siempre te cuenta cuántos puntos sacó y por qué.</p>
+          </li>
+          <li>
+            <span class="l-bn num">06</span>
+            <h3>Un asistente que pregunta, no que decide</h3>
+            <p>Un asistente con IA te ayuda a cargar el ensayo conversando. Recopila y explica; bloques, sorteo y estadística los resuelve siempre el motor.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ CÓMO SE USA ============ -->
+    <section class="l-sec l-sec-surface" id="como">
+      <div class="l-wrap">
+        <h2 class="l-h2">Cómo se usa: tres pasos</h2>
+        <p class="l-sec-lede">De la idea al número final, en el mismo lugar.</p>
+        <ol class="l-steps">
+          <li>
+            <div class="l-step-head"><b>1</b><span class="label">Ensayo</span></div>
+            <svg viewBox="0 0 240 120" class="l-step-art" aria-hidden="true">
+              <rect x="1" y="1" width="238" height="118" rx="4" fill="#F7F8F5" stroke="#C9D1C8"/>
+              <path d="M40 92 L58 24 L190 18 L206 96 Z" fill="none" stroke="#15241B" stroke-width="2" stroke-dasharray="5 4" class="l-draw"/>
+              <circle cx="40" cy="92" r="4" fill="#fff" stroke="#15241B" stroke-width="2"/><circle cx="58" cy="24" r="4" fill="#fff" stroke="#15241B" stroke-width="2"/>
+              <circle cx="190" cy="18" r="4" fill="#fff" stroke="#15241B" stroke-width="2"/><circle cx="206" cy="96" r="4" fill="#fff" stroke="#15241B" stroke-width="2"/>
+            </svg>
+            <h3>Contá qué querés probar</h3>
+            <p>Dibujá el lote en el mapa satelital, subí un GeoJSON o usá el lote demo. Elegí los tratamientos y el testigo, y cargá tu maquinaria. Si querés, el asistente te va preguntando.</p>
+          </li>
+          <li>
+            <div class="l-step-head"><b>2</b><span class="label">Diseño</span></div>
+            <svg viewBox="0 0 240 120" class="l-step-art" aria-hidden="true">
+              <rect x="1" y="1" width="238" height="118" rx="4" fill="#F7F8F5" stroke="#C9D1C8"/>
+              <g id="mini-strips"></g>
+            </svg>
+            <h3>El motor arma el ensayo</h3>
+            <p>Ubica los bloques donde el lote es más parejo, calcula el ancho de franja con tu máquina y sortea el orden balanceado, con semilla registrada. Te lo muestra sobre el lote, listo para sembrar.</p>
+          </li>
+          <li>
+            <div class="l-step-head"><b>3</b><span class="label">Informe</span></div>
+            <svg viewBox="0 0 240 120" class="l-step-art" aria-hidden="true">
+              <rect x="1" y="1" width="238" height="118" rx="4" fill="#F7F8F5" stroke="#C9D1C8"/>
+              <text x="20" y="52" class="svg-num">+650</text><text x="150" y="52" class="svg-unit">kg/ha</text>
+              <line x1="20" y1="84" x2="220" y2="84" stroke="#4C5A51" stroke-width="1.5"/>
+              <line x1="40" y1="76" x2="40" y2="92" stroke="#15241B" stroke-width="2"/>
+              <rect x="68" y="79" width="136" height="10" rx="2" fill="#1E7A3C"/>
+              <circle cx="136" cy="84" r="6" fill="#fff" stroke="#15241B" stroke-width="2"/>
+              <text x="40" y="110" text-anchor="start" class="svg-label">0 · TESTIGO</text>
+            </svg>
+            <h3>Cosechá y leé el veredicto</h3>
+            <p>Subí el mapa de rinde de la cosechadora (en la demo se simula). Demeter lo limpia, lo analiza y te da un titular: cuánto rindió más, cuánto ganás y qué tan seguro es.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ INFORME ============ -->
+    <section class="l-sec" id="informe">
+      <div class="l-wrap l-split l-split-rev">
+        <div>
+          <h2 class="l-h2">Un informe que se lee en diez segundos</h2>
+          <p>Arriba, el titular y un sello con la palabra: <b>Conviene</b>, <b>No paga</b>, <b>Poca seguridad</b>, <b>Sin evidencia</b>. Nunca un color solo.</p>
+          <p>Al lado de cada número, su intervalo dibujado: dónde está el testigo, dónde paga el insumo y cuán ancho es el rango. Abajo, el detalle técnico para el asesor y la limpieza punto por punto.</p>
+          <ul class="l-checks">
+            <li>Probabilidad de superar al testigo y de pagar el insumo</li>
+            <li>Margen en US$/ha con tus precios</li>
+            <li>Mapa por tratamiento y por rinde</li>
+            <li>Advertencias honestas cuando algo no cierra</li>
+          </ul>
+        </div>
+
+        <div class="l-report" aria-label="Ejemplo del informe del ensayo de híbridos">
+          <div class="l-report-head">
+            <div>
+              <div class="label">Titular</div>
+              <p class="l-report-title"><b>Híbrido B</b> rindió <b class="num l-good">+650 kg/ha</b> más que el testigo</p>
+              <p class="muted">Con 95&nbsp;% de confianza, entre +145 y +1.155&nbsp;kg/ha.</p>
+            </div>
+            <span class="stamp stamp-sm" data-animate>Conviene</span>
+          </div>
+
+          <div class="l-ic" aria-hidden="true">
+            <div class="l-ic-row">
+              <span class="l-ic-name">Híbrido B</span>
+              <div class="l-ic-track"><span class="l-ic-zero"></span><span class="l-ic-bar" style="--lo:.137;--hi:.77"></span><span class="l-ic-dot" style="--x:.453"></span></div>
+              <span class="l-ic-val num">+650</span>
+            </div>
+            <div class="l-ic-row">
+              <span class="l-ic-name">Híbrido A</span>
+              <div class="l-ic-track"><span class="l-ic-zero"></span><span class="l-ic-bar l-ic-bar-amber" style="--lo:.093;--hi:.725"></span><span class="l-ic-dot" style="--x:.333"></span></div>
+              <span class="l-ic-val num">+444</span>
+            </div>
+            <div class="l-ic-axis num"><span style="--x:.133">0 · testigo</span><span style="--x:.8">+1.000</span></div>
+          </div>
+
+          <div class="l-kpis">
+            <div><div class="label">Margen</div><div class="l-kpi num">+US$ 117<span>/ha</span></div></div>
+            <div><div class="label">Prob. de superar al testigo</div><div class="l-kpi num">99&nbsp;%</div></div>
+          </div>
+
+          <details class="l-clean">
+            <summary><span class="label">Limpieza</span> 6.900 de 7.773 puntos útiles · regla IQR</summary>
+            <ul class="num">
+              <li><span>Cabeceras</span><i></i><b>288</b></li>
+              <li><span>Velocidad fuera de rango</span><i></i><b>398</b></li>
+              <li><span>Valores atípicos</span><i></i><b>187</b></li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PARA QUIÉN ============ -->
+    <section class="l-sec l-sec-surface l-who">
+      <div class="l-wrap">
+        <h2 class="l-h2">Para quién es</h2>
+        <div class="l-who-grid">
+          <div><h3>Productores</h3><p>Que quieren saber si el híbrido, la densidad o el fertilizante nuevo realmente le suma a su campo, antes de cambiar en todo el lote.</p></div>
+          <div><h3>Asesores</h3><p>Que diseñan ensayos para varios clientes y necesitan resultados defendibles, con el detalle técnico a mano.</p></div>
+          <div><h3>Empresas de insumos</h3><p>Que hacen ensayos con productores y quieren mostrar resultados con intervalo y margen, no solo un promedio.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CTA ============ -->
+    <section class="l-ink l-cta">
+      <div class="l-wrap">
+        <h2 class="l-h2">Probalo ahora con el lote demo</h2>
+        <p>92 hectáreas reales del sudeste de Córdoba y cinco ensayos de ejemplo: híbridos, densidad, nitrógeno, fósforo y fungicida. Sin registrarte.</p>
+        <div class="btnrow">
+          <a class="btn btn-primary l-btn-lg l-btn-on-ink" href="/app">Abrir Demeter</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="l-foot">
+    <div class="l-wrap l-foot-in">
+      <span class="wordmark">Demeter<small>Ensayos a campo</small></span>
+      <p class="muted">Proyecto de la Hackathon Aleph 2026. Basado en la guía de ensayos en franjas del On-Farm Network. Los umbrales están pendientes de validación con agrónomos.</p>
+    </div>
+  </footer>
+
+  <script src="js/landing.js" defer></script>
+</body>
+</html>
