@@ -2,7 +2,7 @@
 // El formulario completo con chips de origen y el asistente vienen después (SPEC › Pantallas › Ensayo).
 /* global L */
 import { EXAMPLE_BLURBS } from "../api.js";
-import { showField, clearStrips, escapeHTML, treatmentSwatch } from "../map.js";
+import { showField, clearStrips, escapeHTML, treatmentSwatch, showZones, clearZones, ZONE_COLORS } from "../map.js";
 import { errorAlert } from "../ui.js";
 import { initDrawUI, startDrawing, editField, stopDrawing, isDrawing } from "../draw.js";
 import { defaultForm, renderForm, validateForm, scenarioFrom } from "../trial-form.js";
@@ -20,6 +20,7 @@ export function enter(ctx) {
   const { state } = ctx;
   clearStrips(state);
   if (state.field) showField(state.map, state.field, state);
+  if (!state.lotId && state.ambient?.estado === "listo") showZones(state.map, state.ambient.zonas, state);
   setupMapTools(ctx);
   draw(ctx);
   if (!state.examples) loadExamples(ctx);
@@ -27,6 +28,7 @@ export function enter(ctx) {
 
 export function leave(ctx) {
   stopDrawing();
+  clearZones(ctx.state);
   document.getElementById("map-empty").hidden = true;
 }
 
@@ -59,6 +61,7 @@ function setupMapTools(ctx) {
   empty.hidden = Boolean(state.field);
 
   document.getElementById("load-demo").onclick = async () => {
+    clearTimeout(pollTimer); clearZones(state); state.ambient = null;
     const lot = await ctx.withLoading("Cargando el lote demo…", () => ctx.loadDemoLot());
     if (lot) fieldLoaded(ctx);
   };
@@ -88,9 +91,71 @@ function beginEdit(ctx) {
 
 // Lote dibujado o subido: no tiene capas en el motor (lotId = null) y se diseña a ciegas.
 function setOwnField(ctx, fc, source) {
-  Object.assign(ctx.state, { field: fc, fieldSource: source, lotId: null, design: null, report: null });
+  Object.assign(ctx.state, { field: fc, fieldSource: source, lotId: null, design: null, report: null, ambient: null });
+  clearZones(ctx.state);
   if (ctx.state.trialMode !== "propio") switchMode(ctx, "propio", false);
   fieldLoaded(ctx);
+  startAmbient(ctx);
+}
+
+// ---------- ambientación satelital del lote marcado (backend/lot_layers.py) ----------
+let pollTimer = null;
+async function startAmbient(ctx) {
+  const { state } = ctx;
+  clearTimeout(pollTimer);
+  const field = state.field;
+  try {
+    state.ambient = await ctx.api.ownLot(field);
+  } catch (err) {
+    state.ambient = { estado: "error", mensaje: err.message };
+  }
+  if (state.field !== field) return;
+  onAmbient(ctx);
+}
+
+function onAmbient(ctx) {
+  const { state } = ctx;
+  const a = state.ambient;
+  if (!a) return;
+  if (a.estado === "listo" && a.zonas) showZones(state.map, a.zonas, state);
+  renderAmbient(ctx);
+  if (a.estado === "calculando" || a.estado === "pendiente") {
+    const field = state.field;
+    pollTimer = setTimeout(async () => {
+      if (state.field !== field || !a.id) return;
+      try { state.ambient = await ctx.api.ownLotStatus(a.id); } catch { /* reintenta en el próximo ciclo */ }
+      if (state.field === field) onAmbient(ctx);
+    }, 5000);
+  }
+}
+
+function renderAmbient(ctx) {
+  const box = ctx.panel.querySelector("[data-ambient]");
+  if (!box || ctx.state.screen !== "ensayo") return;
+  box.innerHTML = ambientHTML(ctx.state.ambient);
+}
+
+function ambientHTML(a) {
+  if (!a || a.estado === "no_disponible") return "";
+  if (a.estado === "calculando" || a.estado === "pendiente") {
+    const paso = (a.paso ?? 0) + 1, total = a.pasos_total ?? 4;
+    return `<div class="ambient">
+      <p><b>Analizando tu lote con imágenes satelitales…</b> Paso ${paso} de ${total}: ${escapeHTML(a.mensaje ?? "")}.</p>
+      <progress max="${total}" value="${paso - 0.5}" aria-label="Avance de la ambientación">${paso} de ${total}</progress>
+      <p class="muted">Tarda unos minutos. Mientras, cargá el ensayo: si generás el diseño antes de que termine, se hace a ciegas.</p>
+    </div>`;
+  }
+  if (a.estado === "listo") {
+    const r = a.resumen ?? {};
+    const z = r.zonas_ha ?? {};
+    const zonas = ["baja", "media", "alta"].filter((k) => z[k] != null)
+      .map((k) => `<span class="zone-key"><i style="background:${ZONE_COLORS[k]}"></i>${k} ${fmt(z[k])} ha</span>`).join("");
+    return `<div class="ambient ok">
+      <p><b>Ambientes listos.</b> ${r.campanias ? `Analizamos ${r.campanias} campañas${r.secas ? ` (${r.secas} secas)` : ""} con imágenes satelitales y el relieve del lote.` : ""} El diseño va a ubicar los bloques donde el lote es más parejo.</p>
+      ${zonas ? `<p class="zones">Productividad: ${zonas}</p>` : ""}
+    </div>`;
+  }
+  return `<p class="muted ambient">${escapeHTML(a.mensaje || "No se pudo analizar el lote con imágenes satelitales. El diseño se hace a ciegas.")}</p>`;
 }
 
 // Con el lote demo se puede elegir un ejemplo o cargar el propio; con un lote propio, solo el propio.
@@ -198,7 +263,8 @@ function draw(ctx) {
         </dl>
         <div class="btnrow">
           ${state.lotId ? "" : `<button type="button" class="btn btn-secondary" data-edit-field>Ajustar esquinas</button>`}
-          <button type="button" class="btn btn-ghost" data-clear-field>Cambiar lote</button></div>`
+          <button type="button" class="btn btn-ghost" data-clear-field>Cambiar lote</button></div>
+        ${state.lotId ? "" : `<div data-ambient aria-live="polite">${ambientHTML(state.ambient)}</div>`}`
       : isDrawing()
         ? `<p class="muted">Estás marcando el lote en el mapa. Seguí las indicaciones de la barra de abajo.</p>`
         : `<p class="muted">Todavía no hay lote. Marcalo en el mapa, usá el lote demo o subí un archivo.</p>
@@ -225,7 +291,8 @@ function draw(ctx) {
   panel.querySelector("[data-edit-field]")?.addEventListener("click", () => beginEdit(ctx));
   panel.querySelector("[data-start-draw]")?.addEventListener("click", () => { beginDraw(ctx); draw(ctx); });
   panel.querySelector("[data-clear-field]")?.addEventListener("click", () => {
-    Object.assign(state, { field: null, lotId: null, design: null, report: null });
+    clearTimeout(pollTimer); clearZones(state);
+    Object.assign(state, { field: null, lotId: null, design: null, report: null, ambient: null });
     state.fieldLayer?.remove(); state.fieldLayer = null;
     document.getElementById("map-empty").hidden = false;
     draw(ctx);

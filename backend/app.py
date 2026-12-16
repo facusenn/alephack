@@ -24,7 +24,7 @@ from pyproj import Geod
 from shapely.geometry import shape
 from shapely.ops import unary_union
 
-from backend import assistant, blind_lot, experts, store
+from backend import assistant, blind_lot, experts, lot_layers, store
 from backend import config as cfg
 from backend.analyze import report
 from backend.clean import clean
@@ -158,6 +158,27 @@ def lotes():
                     "ha": round(ha), "contorno": contorno,
                     "zonas": _read_json(zonas) if zonas.exists() else None})
     return out
+
+
+class LotePropio(BaseModel):
+    contorno: dict
+
+
+@app.post("/lotes/propio")
+def own_lot_start(req: LotePropio):
+    """Empieza (o consulta) la ambientación satelital de un lote marcado en el mapa."""
+    try:
+        return lot_layers.start(req.contorno)
+    except blind_lot.LotError as err:
+        raise DemeterError(422, "contorno-invalido", "No se puede usar ese contorno", str(err),
+                           fix="Volvé a marcar el lote en el mapa, siguiendo su borde.") from err
+
+
+@app.get("/lotes/propio/{lote_id}")
+def own_lot_status(lote_id: str):
+    if not lote_id.isalnum() or len(lote_id) != 16:
+        raise DemeterError(404, "lote-no-encontrado", "No existe ese lote", "El id no es válido.")
+    return lot_layers.status(lote_id)
 
 
 @app.get("/ensayos-ejemplo")
@@ -304,7 +325,14 @@ def analyze(req: AnalyzeRequest):
 def _design_own_lot(contorno, escenario, soil_dir=None):
     """Lote marcado en el mapa: capas parejas y advertencia de diseño a ciegas."""
     try:
-        folder, outline, geom = blind_lot.prepare(contorno)
+        geom = blind_lot.polygon_from_geojson(contorno)
+        key = blind_lot.lot_key(geom)
+        real = lot_layers.is_ready(key)  # ambientación satelital ya calculada para este lote
+        if real:
+            folder = lot_layers.folder_for(key)
+            outline = folder / "lote.geojson"
+        else:
+            folder, outline, geom = blind_lot.prepare(contorno)
     except blind_lot.LotError as err:
         raise DemeterError(422, "contorno-invalido", "No se puede usar ese contorno", str(err),
                            fix="Volvé a marcar el lote en el mapa, siguiendo su borde.") from err
@@ -315,7 +343,8 @@ def _design_own_lot(contorno, escenario, soil_dir=None):
     _machines_or_error(escenario)
     with rasterio.Env():
         propuesta, franjas, _ = trial_design.run_design(outline, folder, esc, soil_dir=soil_dir)
-    propuesta = blind_lot.adjust_limitations(propuesta)
+    if not real:
+        propuesta = blind_lot.adjust_limitations(propuesta)
     v = validate(esc, propuesta)
     c = geom.centroid
     experts.attach_to_warnings(v["advertencias"] + v["info"], c.y, c.x)

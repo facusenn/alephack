@@ -10,7 +10,7 @@ from rasterio.mask import mask
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).parent))
-from field_io import gee_project, read_kmz_polygon  # noqa: E402
+from field_io import gee_init, gee_project, read_kmz_polygon  # noqa: E402
 
 
 
@@ -30,7 +30,7 @@ def stats_inside(path, field, band=1):
 def main():
     kmz, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    ee.Initialize(project=gee_project())
+    gee_init()
     field = read_kmz_polygon(kmz)
     region = ee.Geometry(mapping(field.buffer(0.003)))
 

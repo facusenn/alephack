@@ -17,7 +17,7 @@ from rasterio.warp import Resampling, reproject, transform_geom
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).parent))
-from field_io import gee_project, read_kmz_polygon  # noqa: E402
+from field_io import gee_init, gee_project, read_kmz_polygon  # noqa: E402
 
 GEM15 = "projects/climate-and-sustainability/assets/gem-15_v1"
 SCALE = 15
@@ -81,7 +81,7 @@ def d8_accumulation(filled, cell_m):
 
 def main():
     kmz, d = Path(sys.argv[1]), Path(sys.argv[2])
-    ee.Initialize(project=gee_project())
+    gee_init()
     field = read_kmz_polygon(kmz)
     region = ee.Geometry(mapping(field.buffer(0.004)))
     gem = ee.ImageCollection(GEM15).filterBounds(region).mosaic()

@@ -286,3 +286,80 @@ def test_design_own_lot_too_small():
 
 def test_design_unknown_lot_without_outline_still_404():
     _problem(client.post("/design", json={"lote_id": "otro", "escenario": OWN_TRIAL}), 404, "lote-sin-capas")
+
+
+# ---------- ambientación satelital de lotes propios (lot_layers.py) ----------
+
+ROOT = Path(__file__).parents[2]
+
+
+def _demo_outline():
+    import json as _json
+    gj = _json.loads((ROOT / "data/sample/lote_demo/lote_demo.geojson").read_text(encoding="utf-8"))
+    return gj
+
+
+def test_own_lot_not_configured(monkeypatch):
+    monkeypatch.delenv("GEE_SERVICE_ACCOUNT_KEY", raising=False)
+    monkeypatch.delenv("GEE_PROJECT", raising=False)
+    r = client.post("/lotes/propio", json={"contorno": OWN_LOT})
+    assert r.status_code == 200 and r.json()["estado"] == "no_disponible"
+
+
+def test_own_lot_uses_real_layers_when_ready(monkeypatch, tmp_path):
+    import shutil
+    from backend import blind_lot, lot_layers
+    monkeypatch.setattr(lot_layers, "CACHE", tmp_path)
+    outline = _demo_outline()
+    key = blind_lot.lot_key(blind_lot.polygon_from_geojson(outline))
+    d = lot_layers.folder_for(key)
+    d.mkdir(parents=True)
+    for f in ("capas_zonificacion.tif", "fabdem_y_pendiente.tif", "zonas.geojson"):
+        shutil.copy(ROOT / "data/sample/lote_demo" / f, d / f)
+    (d / "lote.geojson").write_text(__import__("json").dumps(outline), encoding="utf-8")
+    assert client.get(f"/lotes/propio/{key}").json()["estado"] == "listo"
+    r = client.post("/design", json={"contorno": outline, "escenario": OWN_TRIAL}).json()
+    assert r["bloqueado"] is False
+    assert "diseno-a-ciegas" not in [a["codigo"] for a in r["validacion"]["advertencias"]]
+
+
+def test_own_lot_pipeline_runs_in_background(monkeypatch, tmp_path):
+    import time as _time
+    from backend import lot_layers
+    engine = tmp_path / "engine"
+    engine.mkdir()
+    fake = ("import sys, pathlib\nd = pathlib.Path(sys.argv[2])\n"
+            "for f in ('capas_zonificacion.tif', 'fabdem_y_pendiente.tif', 'zonas.geojson'):\n"
+            "    (d / f).write_text('x') if 'zoning' in sys.argv[0] else None\n")
+    for script, _ in lot_layers.STEPS:
+        (engine / script).write_text(fake, encoding="utf-8")
+    monkeypatch.setattr(lot_layers, "ENGINE", engine)
+    monkeypatch.setattr(lot_layers, "CACHE", tmp_path / "cache")
+    monkeypatch.setenv("GEE_PROJECT", "proyecto-de-prueba")
+    st = client.post("/lotes/propio", json={"contorno": OWN_LOT}).json()
+    assert st["estado"] in ("calculando", "listo")
+    for _ in range(50):
+        st = client.get(f"/lotes/propio/{st['id']}").json()
+        if st["estado"] != "calculando":
+            break
+        _time.sleep(0.1)
+    assert st["estado"] == "listo"
+
+
+def test_own_lot_pipeline_error_is_reported(monkeypatch, tmp_path):
+    import time as _time
+    from backend import lot_layers
+    engine = tmp_path / "engine"
+    engine.mkdir()
+    for script, _ in lot_layers.STEPS:
+        (engine / script).write_text("raise SystemExit('sin credenciales')", encoding="utf-8")
+    monkeypatch.setattr(lot_layers, "ENGINE", engine)
+    monkeypatch.setattr(lot_layers, "CACHE", tmp_path / "cache")
+    monkeypatch.setenv("GEE_PROJECT", "proyecto-de-prueba")
+    st = client.post("/lotes/propio", json={"contorno": OWN_LOT}).json()
+    for _ in range(50):
+        st = client.get(f"/lotes/propio/{st['id']}").json()
+        if st["estado"] != "calculando":
+            break
+        _time.sleep(0.1)
+    assert st["estado"] == "error" and "log" not in st

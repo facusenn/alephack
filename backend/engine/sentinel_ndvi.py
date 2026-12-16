@@ -11,7 +11,7 @@ from rasterio.warp import transform_geom
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).parent))
-from field_io import read_kmz_polygon  # noqa: E402
+from field_io import current_season_range, read_kmz_polygon  # noqa: E402
 
 # SCL classes kept as valid land pixels: vegetation, bare soil
 SCL_VALID = {4, 5}
@@ -99,7 +99,7 @@ def dem_slope(catalog, field, out_dir):
 
 def main():
     kmz, out = Path(sys.argv[1]), Path(sys.argv[2])
-    date_range = sys.argv[3] if len(sys.argv) > 3 else "2025-09-01/2026-05-31"
+    date_range = sys.argv[3] if len(sys.argv) > 3 else current_season_range()
     out.mkdir(parents=True, exist_ok=True)
     field = read_kmz_polygon(kmz)
     print(f"Lote: centroide {field.centroid.y:.5f}, {field.centroid.x:.5f}")

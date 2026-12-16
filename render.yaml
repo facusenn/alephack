@@ -13,3 +13,5 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false   # se carga a mano en el panel de Render
+      - key: GEE_SERVICE_ACCOUNT_KEY
+        sync: false   # JSON de la cuenta de servicio de Earth Engine (ambientación de lotes marcados)

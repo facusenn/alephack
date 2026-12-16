@@ -308,3 +308,17 @@ function centroid(latlngs) {
 export function escapeHTML(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+
+// Ambientes del lote (zonas de productividad baja/media/alta y exclusiones) sobre el mapa del paso Ensayo.
+const ZONE_FILL = { baja: "#C98B2B", media: "#E9D9A6", alta: "#3C7A36", exclusion: "#5E6B63" };
+export function showZones(map, zonesFC, state) {
+  state.zoneLayer?.remove();
+  if (!zonesFC?.features?.length) { state.zoneLayer = null; return; }
+  state.zoneLayer = L.geoJSON(zonesFC, {
+    interactive: false,
+    style: (f) => ({ stroke: false, fillColor: ZONE_FILL[f.properties?.zona] ?? ZONE_FILL.media, fillOpacity: 0.45 }),
+  }).addTo(map);
+  state.fieldLayer?.bringToFront();
+}
+export function clearZones(state) { state.zoneLayer?.remove(); state.zoneLayer = null; }
+export const ZONE_COLORS = ZONE_FILL;

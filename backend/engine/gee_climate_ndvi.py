@@ -8,10 +8,14 @@ import requests
 from shapely.geometry import mapping
 
 sys.path.insert(0, str(Path(__file__).parent))
-from field_io import gee_project, read_kmz_polygon  # noqa: E402
+from field_io import gee_init, gee_project, read_kmz_polygon  # noqa: E402
 
-CLIMATE_START, CLIMATE_END = "1991-01-01", "2026-06-01"
-FIRST_CAMPAIGN, LAST_CAMPAIGN = 2019, 2025  # campaign 2019 = sown spring 2019, peak Dec 2019-Mar 2020
+import datetime as _dt  # noqa: E402
+from field_io import last_campaign  # noqa: E402
+
+LAST_CAMPAIGN = last_campaign()
+CLIMATE_START, CLIMATE_END = "1991-01-01", _dt.date.today().replace(day=1).isoformat()
+FIRST_CAMPAIGN = max(2019, LAST_CAMPAIGN - 6)  # campaign 2019 = sown spring 2019, peak Dec 2019-Mar 2020
 HEAT_C, FROST_C = 35.0, 0.0
 
 
@@ -69,7 +73,7 @@ def download(image, region, scale, path):
 def main():
     kmz, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    ee.Initialize(project=gee_project())
+    gee_init()
     field = read_kmz_polygon(kmz)
     region = ee.Geometry(mapping(field))
     point = ee.Geometry.Point([field.centroid.x, field.centroid.y])

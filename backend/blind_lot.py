@@ -16,7 +16,7 @@ import rasterio
 from pyproj import Geod, Transformer
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
-from shapely.geometry import mapping, shape
+from shapely.geometry import mapping, shape  # noqa: F401 (mapping lo usa lot_layers)
 from shapely.ops import transform as shp_transform
 
 CACHE = Path(tempfile.gettempdir()) / "demeter_lotes_propios"
@@ -84,10 +84,16 @@ def utm_epsg(lon, lat):
     return (32700 if lat < 0 else 32600) + zone
 
 
+def lot_key(geom):
+    """Id estable de un lote por su forma (redondeada a ~1 cm, para que no cambie por decimales)."""
+    rounded = [[round(x, 7), round(y, 7)] for x, y in geom.exterior.coords]
+    return hashlib.sha1(json.dumps(rounded).encode()).hexdigest()[:16]
+
+
 def prepare(contorno):
     """Devuelve (carpeta, archivo_del_contorno, polígono) con capas parejas para el lote."""
     geom = polygon_from_geojson(contorno)
-    key = hashlib.sha1(json.dumps(mapping(geom), sort_keys=True).encode()).hexdigest()[:16]
+    key = lot_key(geom)
     folder = CACHE / key
     outline = folder / "lote.geojson"
     if (folder / "capas_zonificacion.tif").exists() and (folder / "fabdem_y_pendiente.tif").exists():

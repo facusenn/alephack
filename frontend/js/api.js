@@ -56,6 +56,10 @@ export const api = {
   // [{id, nombre, escenario}]
   examples: () => call("GET", "/ensayos-ejemplo"),
 
+  // Ambientación satelital de un lote marcado: {id, estado: no_disponible|pendiente|calculando|listo|error, paso, pasos_total, mensaje, zonas?, resumen?}
+  ownLot: (contorno) => call("POST", "/lotes/propio", { contorno }),
+  ownLotStatus: (id) => call("GET", `/lotes/propio/${encodeURIComponent(id)}`),
+
   // {bloqueado, validacion: {errores, advertencias, info}, propuesta, franjas}
   // Lote marcado por el productor: loteId null y el contorno (diseño a ciegas).
   design: (loteId, escenario, contorno = null) => call("POST", "/design", { lote_id: loteId, escenario, contorno }),

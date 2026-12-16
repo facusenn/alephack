@@ -367,3 +367,12 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 }
 .tf-add { text-align: left; }
 @media (max-width: 560px) { .tf-mach { grid-template-columns: minmax(0, 1fr) 110px; } .tf-mach .tf-w label { white-space: nowrap; font-size: .9375rem; } }
+
+/* ---------- ambientación satelital del lote marcado ---------- */
+.ambient { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--plat-ground); display: grid; gap: 8px; }
+.ambient p { margin: 0; }
+.ambient.ok { border-color: var(--verdict-good); background: #F3F8F3; }
+.ambient progress { width: 100%; height: 10px; accent-color: var(--primary); }
+.zones { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.zone-key { display: inline-flex; align-items: center; gap: 6px; font-size: .9375rem; }
+.zone-key i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid rgba(21,36,27,.3); }
