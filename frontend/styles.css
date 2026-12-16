@@ -308,3 +308,4 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 }
 
 .map-pane.is-drawing .leaflet-bottom { display: none; }
+.map-pane.is-drawing .map-toggle { display: none; }
