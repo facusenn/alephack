@@ -25,11 +25,35 @@
     <section class="map-pane" aria-label="Mapa del lote">
       <div id="map" class="map"></div>
       <div class="map-empty" id="map-empty" hidden>
-        <div class="map-empty-card">
-          <p>Dibujá el lote o subí un GeoJSON</p>
-          <div class="btnrow">
-            <button type="button" class="btn btn-primary" id="load-demo">Cargar ejemplo (lote demo)</button>
-            <label class="btn btn-secondary file-btn">Subir GeoJSON<input type="file" id="upload-geojson" accept=".geojson,.json,application/geo+json"></label>
+        <div class="map-empty-card" role="group" aria-labelledby="empty-title">
+          <h2 id="empty-title">¿Dónde está tu lote?</h2>
+          <p class="map-empty-sub">Marcá sus esquinas en el mapa satelital. No hace falta ningún archivo.</p>
+          <button type="button" class="btn btn-primary btn-lg" id="start-draw">Marcar mi lote en el mapa</button>
+          <div class="map-empty-or"><span>o</span></div>
+          <div class="btnrow map-empty-alt">
+            <button type="button" class="btn btn-secondary" id="load-demo">Usar el lote demo</button>
+            <label class="btn btn-ghost file-btn">Subir un archivo GeoJSON<input type="file" id="upload-geojson" accept=".geojson,.json,application/geo+json"></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="draw-crosshair" id="draw-crosshair" hidden aria-hidden="true"></div>
+      <div class="draw-ui" id="draw-ui" hidden>
+        <form class="draw-search" data-search role="search" aria-label="Buscar el campo">
+          <label class="sr-only" for="place-input">Buscar localidad, campo o coordenadas</label>
+          <input id="place-input" type="search" autocomplete="off" placeholder="Buscá la localidad o pegá coordenadas">
+          <button type="submit" class="btn btn-secondary">Buscar</button>
+          <button type="button" class="btn btn-ghost" data-locate>Mi ubicación</button>
+          <ul class="draw-results" data-results hidden></ul>
+        </form>
+        <div class="draw-bar">
+          <p class="draw-status" data-status role="status" aria-live="polite"></p>
+          <div class="draw-actions">
+            <button type="button" class="btn btn-secondary" data-add title="También con la barra espaciadora">+ Esquina en la mira</button>
+            <button type="button" class="btn btn-ghost" data-undo title="También con Retroceso">Deshacer</button>
+            <span class="draw-spacer"></span>
+            <button type="button" class="btn btn-ghost" data-cancel title="También con Esc">Cancelar</button>
+            <button type="button" class="btn btn-primary" data-finish title="También con Enter">Terminar lote</button>
           </div>
         </div>
       </div>

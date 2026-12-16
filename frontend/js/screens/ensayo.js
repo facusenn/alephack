@@ -4,6 +4,7 @@
 import { EXAMPLE_BLURBS } from "../api.js";
 import { showField, clearStrips, escapeHTML, treatmentSwatch } from "../map.js";
 import { errorAlert } from "../ui.js";
+import { initDrawUI, startDrawing, editField, stopDrawing, isDrawing } from "../draw.js";
 
 const SOURCE_CHIP = {
   user: `<span class="chip user">Lo cargaste vos</span>`,
@@ -11,7 +12,7 @@ const SOURCE_CHIP = {
   inferred: `<span class="chip inferred">Sugerido, revisar</span>`,
 };
 
-let drawControl = null;
+let drawReady = false;
 
 export function enter(ctx) {
   const { state } = ctx;
@@ -23,8 +24,7 @@ export function enter(ctx) {
 }
 
 export function leave(ctx) {
-  if (drawControl) { ctx.state.map.removeControl(drawControl); drawControl = null; }
-  ctx.state.map.off(L.Draw.Event.CREATED);
+  stopDrawing();
   document.getElementById("map-empty").hidden = true;
 }
 
@@ -62,17 +62,25 @@ function setupMapTools(ctx) {
   };
   document.getElementById("upload-geojson").onchange = (e) => readUpload(ctx, e.target);
 
-  if (!drawControl) {
-    drawControl = new L.Control.Draw({
-      position: "topleft",
-      draw: { polygon: { showArea: true, metric: true, shapeOptions: { color: "#15241B" } },
-        polyline: false, rectangle: false, circle: false, marker: false, circlemarker: false },
-    });
-    state.map.addControl(drawControl);
-  }
-  state.map.off(L.Draw.Event.CREATED);
-  state.map.on(L.Draw.Event.CREATED, (e) => {
-    setOwnField(ctx, { type: "FeatureCollection", features: [e.layer.toGeoJSON()] }, "user");
+  if (!drawReady) { initDrawUI(); drawReady = true; }
+  document.getElementById("start-draw").onclick = () => { beginDraw(ctx); draw(ctx); };
+}
+
+function beginDraw(ctx) {
+  const empty = document.getElementById("map-empty");
+  empty.hidden = true;
+  startDrawing(ctx.state.map, {
+    onDone: (fc) => setOwnField(ctx, fc, "user"),
+    onCancel: () => { if (!ctx.state.field) { empty.hidden = false; document.getElementById("start-draw").focus(); } },
+  });
+}
+
+function beginEdit(ctx) {
+  const { state } = ctx;
+  state.fieldLayer?.remove();
+  editField(state.map, state.field, {
+    onDone: (fc) => setOwnField(ctx, fc, "user"),
+    onCancel: () => { showField(state.map, state.field, state); draw(ctx); },
   });
 }
 
@@ -149,8 +157,13 @@ function draw(ctx) {
         <dl class="facts">
           <div><dt>${state.lotId ? "Lote demo (sudeste de Córdoba)" : "Tu lote"} ${SOURCE_CHIP[state.fieldSource]}</dt><span class="lead"></span><dd class="num">${ha} ha</dd></div>
         </dl>
-        <div class="btnrow"><button type="button" class="btn btn-ghost" data-clear-field>Cambiar lote</button></div>`
-      : `<p class="muted">Todavía no hay lote. Dibujalo en el mapa con la herramienta de polígono, subí un GeoJSON o cargá el lote demo.</p>`}
+        <div class="btnrow">
+          ${state.lotId ? "" : `<button type="button" class="btn btn-secondary" data-edit-field>Ajustar esquinas</button>`}
+          <button type="button" class="btn btn-ghost" data-clear-field>Cambiar lote</button></div>`
+      : isDrawing()
+        ? `<p class="muted">Estás marcando el lote en el mapa. Seguí las indicaciones de la barra de abajo.</p>`
+        : `<p class="muted">Todavía no hay lote. Marcalo en el mapa, usá el lote demo o subí un archivo.</p>
+           <div class="btnrow"><button type="button" class="btn btn-secondary" data-start-draw>Marcar mi lote en el mapa</button></div>`}
     </section>
 
     <section aria-labelledby="h-trial">
@@ -165,6 +178,8 @@ function draw(ctx) {
       <p class="hint" data-hint></p>
     </div>`;
 
+  panel.querySelector("[data-edit-field]")?.addEventListener("click", () => beginEdit(ctx));
+  panel.querySelector("[data-start-draw]")?.addEventListener("click", () => { beginDraw(ctx); draw(ctx); });
   panel.querySelector("[data-clear-field]")?.addEventListener("click", () => {
     Object.assign(state, { field: null, lotId: null, design: null, report: null });
     state.fieldLayer?.remove(); state.fieldLayer = null;
@@ -205,7 +220,7 @@ function updateGenerate(ctx) {
   let reason = "";
   if (!state.field) reason = "Falta el lote.";
   else if (!state.scenario) reason = "Elegí qué querés probar.";
-  else if (!state.lotId) reason = "Por ahora el motor solo tiene capas (relieve, NDVI, ambientes) del lote demo. Cargá el lote demo para generar el diseño.";
+  else if (!state.lotId) reason = "Tu lote quedó marcado. Por ahora el motor solo tiene preparados el relieve, el satélite y los ambientes del lote demo: para ver un diseño, usá el lote demo.";
   btn.disabled = Boolean(reason);
   hint.textContent = reason;
 }

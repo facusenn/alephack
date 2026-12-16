@@ -205,7 +205,7 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 
 /* ---------- mapa (plano de mensura) ---------- */
 .leaflet-container { background: var(--plat-ground); font: 400 .875rem var(--body); }
-.map-empty { position: absolute; inset: 0; z-index: 900; display: grid; place-content: center; justify-items: center; gap: var(--s-md);
+.map-empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: var(--s-md);
   text-align: center; pointer-events: none; }
 .map-empty-card { pointer-events: auto; display: grid; justify-items: center; gap: var(--s-md); background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-lg) var(--s-xl); box-shadow: 0 2px 8px rgba(21,36,27,.12); }
@@ -257,3 +257,54 @@ ol.questions { margin: var(--s-sm) 0 0; padding-left: 1.25em; display: grid; gap
 .price-grid input { min-height: 44px; font: 400 1rem var(--body); font-variant-numeric: tabular-nums; color: var(--text);
   background: var(--surface); border: 1px solid var(--text-muted); border-radius: var(--r-sm); padding: 0 12px; }
 .prices .btn { justify-self: start; }
+
+/* ---------- marcar el lote en el mapa (draw.js) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.btn-lg { min-height: 52px; padding: 0 28px; font-size: 1.0625rem; }
+.map-empty-card { max-width: min(440px, calc(100% - 32px)); }
+.map-empty-card h2 { font: 800 1.5rem/1.15 var(--display); font-stretch: 110%; }
+.map-empty .map-empty-sub { font: 400 1rem/1.4 var(--body); color: var(--text-muted); margin-top: -8px; }
+.map-empty-card .btn-lg { width: 100%; }
+.map-empty-or { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--text-muted); font-size: .9375rem; }
+.map-empty-or::before, .map-empty-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.map-empty-alt { justify-content: center; }
+
+.draw-ui { position: absolute; inset: 0; z-index: 1001; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; gap: 12px; }
+.draw-ui > * { pointer-events: auto; }
+.draw-search { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; align-self: flex-end;
+  width: min(560px, calc(100% - 52px)); margin-left: auto; background: var(--surface); border: 1px solid var(--text); border-radius: var(--r-lg); padding: 8px; }
+.draw-search input { flex: 1 1 220px; min-height: 44px; font: 400 1rem var(--body); color: var(--text); border: 1px solid var(--text-muted);
+  border-radius: var(--r-sm); padding: 0 12px; background: var(--surface); }
+.draw-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; list-style: none; margin: 0; padding: 4px; max-height: 260px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--text); border-radius: var(--r-md); box-shadow: 0 2px 8px rgba(21,36,27,.12); }
+.draw-results li { padding: 0; }
+.draw-results li.muted, .draw-results li.osm { padding: 10px 12px; font-size: .9375rem; }
+.draw-results li.osm { font-size: .8125rem; color: var(--text-muted); border-top: 1px solid var(--line); }
+.draw-results button { display: block; width: 100%; text-align: left; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text); font: 400 .9375rem/1.35 var(--body); cursor: pointer; }
+.draw-results button:hover, .draw-results button:focus-visible { background: var(--ground); }
+.draw-bar { margin-top: auto; background: var(--surface); border: 1px solid var(--text); border-radius: var(--r-lg); padding: 12px 14px; display: grid; gap: 10px; }
+.draw-status { margin: 0; font-size: 1rem; line-height: 1.4; }
+.draw-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.draw-spacer { flex: 1; }
+.draw-actions .btn:disabled { opacity: .5; cursor: not-allowed; }
+.draw-crosshair { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 940; pointer-events: none; }
+.draw-crosshair::before, .draw-crosshair::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1.5px var(--text); }
+.draw-crosshair::before { left: 21px; top: 0; width: 2px; height: 44px; }
+.draw-crosshair::after { top: 21px; left: 0; height: 2px; width: 44px; }
+.leaflet-div-icon.draw-vertex { background: #fff; border: 3px solid var(--text); border-radius: 50%; }
+.leaflet-draw-tooltip { font: 400 .9375rem var(--body); background: rgba(21,36,27,.88); border: 0; border-radius: var(--r-sm); }
+.leaflet-draw-tooltip:before { border-right-color: rgba(21,36,27,.88); }
+.leaflet-container.leaflet-crosshair, .leaflet-container.leaflet-crosshair .leaflet-interactive { cursor: crosshair; }
+@media (max-width: 900px) {
+  .draw-ui { padding: 8px; }
+  .draw-search { padding: 6px; }
+  .draw-search .btn { min-height: 44px; padding: 0 12px; }
+  .draw-actions .btn { flex: 1 1 auto; }
+  .draw-spacer { display: none; }
+  .map-pane:has(.draw-ui:not([hidden])) { height: 75vh; }
+  .map-pane.is-drawing .leaflet-top.leaflet-left { display: none; }
+  .draw-search { width: 100%; }
+}
+
+.map-pane.is-drawing .leaflet-bottom { display: none; }
