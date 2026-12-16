@@ -1,0 +1,15 @@
+# Visita Demeter cada 10 minutos para que el plan gratuito de Render no la duerma (se duerme a los 15).
+name: Mantener Demeter despierta
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping
+        run: curl -fsS --max-time 90 -o /dev/null -w "%{http_code}\n" https://demeter.errantes.online/lotes || curl -fsS --max-time 90 -o /dev/null https://demeter-b2cz.onrender.com/lotes
